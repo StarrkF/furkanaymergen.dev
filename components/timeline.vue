@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const props = defineProps<{
   data: any[]
-  type?: 'work' | 'edu'
 }>()
 
 const formatDate = (date: any) => {

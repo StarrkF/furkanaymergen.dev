@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, computed } from 'vue'
 
-const { tm, locale } = useI18n()
+const { t, tm } = useI18n()
 const activeTab = ref(1)
 
-const educationData = ref<any[]>([])
-const workLifeData = ref<any[]>([])
+const reversed = (v: unknown) => Array.isArray(v) ? [...v].reverse() : []
 
-const loadAndReverseData = () => {
-  const edu = tm('experience.education')
-  const work = tm('experience.work_life')
-  educationData.value = Array.isArray(edu) ? [...edu].reverse() : []
-  workLifeData.value = Array.isArray(work) ? [...work].reverse() : []
-}
+const tabs = computed(() => [
+  { id: 1, icon: 'briefcase', label: t('experience.work_life_tab'), items: reversed(tm('experience.work_life')) },
+  { id: 2, icon: 'graduation', label: t('experience.education_tab'), items: reversed(tm('experience.education')) }
+])
 
-watch(locale, loadAndReverseData, { immediate: true })
+const currentItems = computed(() => tabs.value.find(tab => tab.id === activeTab.value)?.items ?? [])
 </script>
 
 <template>
@@ -33,36 +30,21 @@ watch(locale, loadAndReverseData, { immediate: true })
       <div data-aos="fade-up" class="flex justify-center mt-10 mb-14 sm:mb-16">
         <div class="p-1.5 rounded-full glass-panel flex items-center gap-2 shadow-sm">
           <button
+            v-for="tab in tabs"
+            :key="tab.id"
             type="button"
-            @click="activeTab = 1"
+            @click="activeTab = tab.id"
             class="flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-full font-heading font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer"
             :class="[
-              activeTab === 1
+              activeTab === tab.id
                 ? 'bg-primary text-primary-content hover:bg-primary/90 shadow-sm font-bold'
                 : 'text-base-content/70 hover:text-base-content hover:bg-base-content/10'
             ]"
           >
-            <span><UiIcon name="briefcase" class="w-[1em] h-[1em] inline-block align-middle" /></span>
-            <span>{{ $t('experience.work_life_tab') }}</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md" :class="activeTab === 1 ? 'bg-primary-content/15 text-primary-content' : 'bg-base-content/10 text-base-content/60'">
-              {{ workLifeData.length }}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            @click="activeTab = 2"
-            class="flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-full font-heading font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer"
-            :class="[
-              activeTab === 2
-                ? 'bg-primary text-primary-content hover:bg-primary/90 shadow-sm font-bold'
-                : 'text-base-content/70 hover:text-base-content hover:bg-base-content/10'
-            ]"
-          >
-            <span><UiIcon name="graduation" class="w-[1em] h-[1em] inline-block align-middle" /></span>
-            <span>{{ $t('experience.education_tab') }}</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md" :class="activeTab === 2 ? 'bg-primary-content/15 text-primary-content' : 'bg-base-content/10 text-base-content/60'">
-              {{ educationData.length }}
+            <span><UiIcon :name="tab.icon" class="w-[1em] h-[1em] inline-block align-middle" /></span>
+            <span>{{ tab.label }}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md" :class="activeTab === tab.id ? 'bg-primary-content/15 text-primary-content' : 'bg-base-content/10 text-base-content/60'">
+              {{ tab.items.length }}
             </span>
           </button>
         </div>
@@ -71,11 +53,8 @@ watch(locale, loadAndReverseData, { immediate: true })
       <!-- Timeline Container -->
       <div class="relative">
         <Transition name="fade" mode="out-in">
-          <div v-if="activeTab === 1" key="work">
-            <timeline :data="workLifeData" type="work" />
-          </div>
-          <div v-else-if="activeTab === 2" key="edu">
-            <timeline :data="educationData" type="edu" />
+          <div :key="activeTab">
+            <timeline :data="currentItems" />
           </div>
         </Transition>
       </div>

@@ -44,8 +44,10 @@ const pageDescription = computed(() => {
     : 'Furkan Aymergen - Computer Engineer and Fullstack Web Developer specialized in Laravel, Spring Boot, Vue 3, Nuxt 3, Docker, and modern scalable web architectures.'
 })
 
+const site = 'https://furkanaymergen.dev'
+const ogImage = `${site}/images/mfa-about.png`
 const i18nHead = useLocaleHead({ addSeoAttributes: true, identifierAttribute: 'id' })
-const pageUrl = computed(() => `https://furkanaymergen.dev${locale.value === 'en' ? '/en' : '/'}`)
+const pageUrl = computed(() => `${site}${locale.value === 'en' ? '/en' : '/'}`)
 
 useHead(() => ({
   title: pageTitle.value,
@@ -60,7 +62,7 @@ useHead(() => ({
     { property: 'og:title', content: pageTitle.value },
     { property: 'og:description', content: pageDescription.value },
     { property: 'og:type', content: 'website' },
-    { property: 'og:image', content: 'https://furkanaymergen.dev/images/mfa-about.png' },
+    { property: 'og:image', content: ogImage },
     { property: 'og:image:width', content: '600' },
     { property: 'og:image:height', content: '600' },
     { property: 'og:image:alt', content: 'Furkan Aymergen' },
@@ -70,14 +72,14 @@ useHead(() => ({
     { name: 'twitter:card', content: 'summary' },
     { name: 'twitter:title', content: pageTitle.value },
     { name: 'twitter:description', content: pageDescription.value },
-    { name: 'twitter:image', content: 'https://furkanaymergen.dev/images/mfa-about.png' },
+    { name: 'twitter:image', content: ogImage },
     { name: 'twitter:image:alt', content: 'Furkan Aymergen' },
     { name: 'twitter:creator', content: '@StarrkF' }
   ],
   link: [
     ...(i18nHead.value.link || []).map(link => ({
       ...link,
-      href: link.href === 'https://furkanaymergen.dev' ? 'https://furkanaymergen.dev/' : link.href
+      href: link.href === site ? `${site}/` : link.href
     })),
     { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
     { rel: 'preload', href: '/fonts/space-grotesk-latin.woff2', as: 'font', type: 'font/woff2', crossorigin: 'anonymous' },
@@ -93,12 +95,12 @@ useHead(() => ({
       innerHTML: JSON.stringify({
         "@context": "https://schema.org",
         "@type": "Person",
-        "@id": "https://furkanaymergen.dev/#person",
+        "@id": `${site}/#person`,
         "name": "Furkan Aymergen",
         "email": "faymergen98@gmail.com",
-        "url": "https://furkanaymergen.dev/",
+        "url": `${site}/`,
         "description": pageDescription.value,
-        "image": "https://furkanaymergen.dev/images/mfa-about.png",
+        "image": ogImage,
         "sameAs": [
           "https://github.com/StarrkF",
           "https://www.linkedin.com/in/muhammed-furkan-aymergen-25646b174/",
@@ -134,13 +136,13 @@ useHead(() => ({
       innerHTML: JSON.stringify({
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "@id": "https://furkanaymergen.dev/#website",
+        "@id": `${site}/#website`,
         "name": "Furkan Aymergen",
-        "url": "https://furkanaymergen.dev/",
+        "url": `${site}/`,
         "inLanguage": ["tr", "en"],
         "description": "Furkan Aymergen Portfolio & Engineering Showcase",
         "author": {
-          "@id": "https://furkanaymergen.dev/#person"
+          "@id": `${site}/#person`
         }
       })
     },
@@ -155,8 +157,8 @@ useHead(() => ({
         name: pageTitle.value,
         description: pageDescription.value,
         inLanguage: locale.value,
-        isPartOf: { '@id': 'https://furkanaymergen.dev/#website' },
-        mainEntity: { '@id': 'https://furkanaymergen.dev/#person' }
+        isPartOf: { '@id': `${site}/#website` },
+        mainEntity: { '@id': `${site}/#person` }
       })
     }
   ]

@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, watchEffect } from 'vue'
+import { computed } from 'vue'
 
-const { tm, t, locale } = useI18n()
-const goals = ref<any[]>([])
-const activeSlideIndex = ref(0)
-let swiperInstance = ref<any>(null)
+const { tm, locale } = useI18n()
+const { activeIndex, breakpoints, onSwiper, onSlideChange, prev, next } = useSwiperNav()
 
-watchEffect(() => {
+const goals = computed(() => {
   const g = tm('goal.items')
-  goals.value = Array.isArray(g) ? g : []
+  return Array.isArray(g) ? g : []
 })
 
 const getPillars = (index: number) => {
@@ -46,37 +44,6 @@ const getPillars = (index: number) => {
     status: isTr ? 'Aktif Hedef' : 'Active Goal'
   }
 }
-
-const onSwiperInit = (swiper: any) => {
-  swiperInstance.value = swiper
-}
-
-const onSlideChange = (swiper: any) => {
-  activeSlideIndex.value = swiper.realIndex || 0
-}
-
-const slidePrev = () => {
-  if (swiperInstance.value) swiperInstance.value.slidePrev()
-}
-
-const slideNext = () => {
-  if (swiperInstance.value) swiperInstance.value.slideNext()
-}
-
-const breakpoints = {
-  320: {
-    slidesPerView: 1,
-    spaceBetween: 16
-  },
-  768: {
-    slidesPerView: 2,
-    spaceBetween: 24
-  },
-  1180: {
-    slidesPerView: 3,
-    spaceBetween: 28
-  }
-}
 </script>
 
 <template>
@@ -100,41 +67,12 @@ const breakpoints = {
         </div>
 
         <!-- Right Side: Slide Counter & Nav Controls -->
-        <div class="flex items-center gap-3 self-end sm:self-auto">
-          <!-- Slide Counter Badge -->
-          <div class="px-3.5 py-1.5 rounded-xl glass-panel flex items-center gap-2 border border-base-content/10 text-xs font-mono font-bold text-base-content/70 shadow-xs">
-            <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-            <span>
-              <span class="text-base-content">{{ String(activeSlideIndex + 1).padStart(2, '0') }}</span>
-              <span class="mx-1 text-base-content/30">/</span>
-              <span>{{ String(goals.length).padStart(2, '0') }}</span>
-            </span>
-          </div>
-
-          <!-- Glass Prev / Next Arrows -->
-          <div class="flex items-center gap-1.5 p-1 rounded-2xl glass-panel border border-base-content/10 shadow-sm">
-            <button
-              type="button"
-              @click="slidePrev"
-              class="w-8 h-8 rounded-xl hover:bg-primary/10 hover:border-primary/30 text-base-content/80 hover:text-primary flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-105 active:scale-95"
-              aria-label="Previous Slide"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="m15 18-6-6 6-6"/>
-              </svg>
-            </button>
-            <button
-              type="button"
-              @click="slideNext"
-              class="w-8 h-8 rounded-xl hover:bg-primary/10 hover:border-primary/30 text-base-content/80 hover:text-primary flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-105 active:scale-95"
-              aria-label="Next Slide"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="m9 18 6-6-6-6"/>
-              </svg>
-            </button>
-          </div>
-        </div>
+        <SliderControls
+          :current="activeIndex"
+          :total="goals.length"
+          @prev="prev"
+          @next="next"
+        />
       </div>
 
       <!-- Goals Swiper Slider -->
@@ -151,7 +89,7 @@ const breakpoints = {
             disableOnInteraction: false,
             pauseOnMouseEnter: true
           }"
-          @swiper="onSwiperInit"
+          @swiper="onSwiper"
           @slideChange="onSlideChange"
         >
           <swiper-slide
@@ -160,11 +98,7 @@ const breakpoints = {
             class="!h-auto pb-14 flex flex-col"
           >
             <!-- Goal Card Container -->
-            <div class="flex-1 w-full rounded-3xl glass-card overflow-hidden flex flex-col justify-between group relative border border-base-content/10 hover:border-base-content/20 transition-all duration-500 hover:-translate-y-2 shadow-md select-none">
-              
-              <!-- Ambient Glow & Top Glowing Accent Line -->
-              <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div class="absolute -top-16 -right-16 w-36 h-36 bg-base-content/5 rounded-full blur-2xl group-hover:bg-base-content/10 transition-all duration-500 pointer-events-none"></div>
+            <SlideCard>
 
               <!-- Card Header Bar -->
               <div class="px-6 py-4 bg-base-200/80 border-b border-base-content/10 flex items-center justify-between gap-3 shrink-0 backdrop-blur-xl">
@@ -216,14 +150,12 @@ const breakpoints = {
                     {{ $t('goal.key_pillars_label') }}
                   </div>
                   <div class="flex flex-wrap gap-1.5">
-                    <span
+                    <DotChip
                       v-for="(chip, cIdx) in getPillars(index).chips"
                       :key="cIdx"
-                      class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-base-200/90 text-base-content/90 border border-base-content/10 text-xs font-mono group-hover:border-base-content/20 transition-colors"
                     >
-                      <span class="w-1.5 h-1.5 rounded-full bg-base-content/40 shrink-0"></span>
-                      <span>{{ chip }}</span>
-                    </span>
+                      {{ chip }}
+                    </DotChip>
                   </div>
                 </div>
 
@@ -241,7 +173,7 @@ const breakpoints = {
                 </div>
               </div>
 
-            </div>
+            </SlideCard>
           </swiper-slide>
         </swiper>
       </div>

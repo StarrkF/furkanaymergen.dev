@@ -308,10 +308,5 @@
         "contact": "Get in Touch",
         "tagline": "Software Engineer",
         "logo_subtitle": "Backend & Enterprise Software"
-    },
-    "tool": {
-        "title": "Tools & Technologies",
-        "summary": "Technologies and tools I actively use across enterprise and personal projects.",
-        "ecosystem_badge": "Tech Stack & Tooling"
     }
 }

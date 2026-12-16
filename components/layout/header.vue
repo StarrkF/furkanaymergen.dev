@@ -126,18 +126,12 @@ onBeforeUnmount(() => {
         </span>
 
         <!-- Quick Contact Link Button (Desktop) -->
-        <a
+        <ButtonGlass
           href="#contact"
           v-smooth-scroll
-          class="button-glass button-glass--compact hidden sm:inline-flex shrink-0 items-center font-heading font-semibold text-xs"
-        >
-          <span class="button-label">{{ locale === 'tr' ? 'İletişim' : 'Contact' }}</span>
-          <span class="button-icon" aria-hidden="true">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 17 17 7M7 7h10v10"/>
-            </svg>
-          </span>
-        </a>
+          :label="locale === 'tr' ? 'İletişim' : 'Contact'"
+          class="button-glass--compact hidden sm:inline-flex shrink-0 items-center font-heading font-semibold text-xs"
+        />
 
         <!-- Mobile Menu Toggle Button -->
         <button
@@ -187,19 +181,13 @@ onBeforeUnmount(() => {
             </a>
           </li>
           <li>
-            <a
+            <ButtonGlass
               href="#contact"
               v-smooth-scroll
               @click="mobileMenuOpen = false"
-              class="button-glass flex items-center font-heading font-semibold text-sm mt-2"
-            >
-              <span class="button-label">{{ $t('header.contact') }}</span>
-              <span class="button-icon" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M7 17 17 7M7 7h10v10"/>
-                </svg>
-              </span>
-            </a>
+              :label="$t('header.contact')"
+              class="flex items-center font-heading font-semibold text-sm mt-2"
+            />
           </li>
         </ul>
 
@@ -208,24 +196,16 @@ onBeforeUnmount(() => {
           <span class="text-xs font-mono text-base-content/70 font-semibold">{{ locale === 'tr' ? 'Dil Seçimi' : 'Language' }}</span>
           <div class="flex items-center gap-1.5">
             <NuxtLink
-              :to="switchLocalePath('tr')"
+              v-for="lang in [{ code: 'tr', label: 'Türkçe' }, { code: 'en', label: 'English' }]"
+              :key="lang.code"
+              :to="switchLocalePath(lang.code)"
               :prefetch="false"
               @click="mobileMenuOpen = false"
               class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer"
-              :class="locale === 'tr' ? 'bg-primary/10 text-primary border border-primary/30 shadow-xs' : 'text-base-content/70 hover:bg-base-content/5'"
+              :class="locale === lang.code ? 'bg-primary/10 text-primary border border-primary/30 shadow-xs' : 'text-base-content/70 hover:bg-base-content/5'"
             >
-              <img src="/images/tr.png" alt="Türkçe" width="16" height="16" class="w-4 h-4 rounded-full object-cover border border-base-content/20 shrink-0" />
-              <span>TR</span>
-            </NuxtLink>
-            <NuxtLink
-              :to="switchLocalePath('en')"
-              :prefetch="false"
-              @click="mobileMenuOpen = false"
-              class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer"
-              :class="locale === 'en' ? 'bg-primary/10 text-primary border border-primary/30 shadow-xs' : 'text-base-content/70 hover:bg-base-content/5'"
-            >
-              <img src="/images/en.png" alt="English" width="16" height="16" class="w-4 h-4 rounded-full object-cover border border-base-content/20 shrink-0" />
-              <span>EN</span>
+              <img :src="`/images/${lang.code}.png`" :alt="lang.label" width="16" height="16" class="w-4 h-4 rounded-full object-cover border border-base-content/20 shrink-0" />
+              <span>{{ lang.code.toUpperCase() }}</span>
             </NuxtLink>
           </div>
         </div>

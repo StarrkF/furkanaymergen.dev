@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 
-const { tm, t, locale } = useI18n()
+const { tm, locale } = useI18n()
 
 const aboutText = computed(() => tm('about.text'))
 
@@ -127,10 +127,12 @@ const coreSkills = computed(() => [
                 <div class="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-white/15 to-transparent skew-x-12 z-20 pointer-events-none"></div>
 
                 <!-- Futuristic Corner HUD Focus Brackets -->
-                <div class="absolute top-2.5 left-2.5 w-3.5 h-3.5 border-t-2 border-l-2 border-primary/30 group-hover:border-primary/50 group-hover:scale-115 transition-all duration-300 z-20 pointer-events-none"></div>
-                <div class="absolute top-2.5 right-2.5 w-3.5 h-3.5 border-t-2 border-r-2 border-primary/30 group-hover:border-primary/50 group-hover:scale-115 transition-all duration-300 z-20 pointer-events-none"></div>
-                <div class="absolute bottom-2.5 left-2.5 w-3.5 h-3.5 border-b-2 border-l-2 border-primary/30 group-hover:border-primary/50 group-hover:scale-115 transition-all duration-300 z-20 pointer-events-none"></div>
-                <div class="absolute bottom-2.5 right-2.5 w-3.5 h-3.5 border-b-2 border-r-2 border-primary/30 group-hover:border-primary/50 group-hover:scale-115 transition-all duration-300 z-20 pointer-events-none"></div>
+                <div
+                  v-for="pos in ['top-2.5 left-2.5 border-t-2 border-l-2', 'top-2.5 right-2.5 border-t-2 border-r-2', 'bottom-2.5 left-2.5 border-b-2 border-l-2', 'bottom-2.5 right-2.5 border-b-2 border-r-2']"
+                  :key="pos"
+                  :class="pos"
+                  class="absolute w-3.5 h-3.5 border-primary/30 group-hover:border-primary/50 group-hover:scale-115 transition-all duration-300 z-20 pointer-events-none"
+                ></div>
 
                 <!-- High Quality Developer Portrait -->
                 <nuxt-img
@@ -164,20 +166,16 @@ const coreSkills = computed(() => [
 
             <!-- Card Bottom: Interactive Quick Credentials -->
             <div class="w-full grid grid-cols-2 gap-3 pt-4 border-t border-base-content/10 z-20">
-              <div class="p-3.5 rounded-2xl glass-panel text-center group-hover:border-base-content/20 transition-colors">
+              <div
+                v-for="k in ['edu', 'focus']"
+                :key="k"
+                class="p-3.5 rounded-2xl glass-panel text-center group-hover:border-base-content/20 transition-colors"
+              >
                 <div class="text-[10px] font-mono text-base-content/60 uppercase tracking-wider font-semibold">
-                  {{ $t('about.edu_label') }}
+                  {{ $t(`about.${k}_label`) }}
                 </div>
                 <div class="text-xs sm:text-sm font-heading font-bold text-base-content mt-1">
-                  {{ $t('about.edu_val') }}
-                </div>
-              </div>
-              <div class="p-3.5 rounded-2xl glass-panel text-center group-hover:border-base-content/20 transition-colors">
-                <div class="text-[10px] font-mono text-base-content/60 uppercase tracking-wider font-semibold">
-                  {{ $t('about.focus_label') }}
-                </div>
-                <div class="text-xs sm:text-sm font-heading font-bold text-base-content mt-1">
-                  {{ $t('about.focus_val') }}
+                  {{ $t(`about.${k}_val`) }}
                 </div>
               </div>
             </div>
@@ -231,33 +229,17 @@ const coreSkills = computed(() => [
 
           <!-- Bottom Micro Metrics Ribbon -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="p-4 rounded-2xl glass-card flex items-center gap-3.5 hover:border-base-content/20 transition-all">
+            <div
+              v-for="m in [{ key: 'arch', icon: 'check' }, { key: 'perf', icon: 'activity' }, { key: 'ux', icon: 'target' }]"
+              :key="m.key"
+              class="p-4 rounded-2xl glass-card flex items-center gap-3.5 hover:border-base-content/20 transition-all"
+            >
               <div class="w-10 h-10 rounded-xl bg-base-200 border border-base-content/10 flex items-center justify-center text-base-content/70 text-lg font-bold">
-                ✓
+                <UiIcon :name="m.icon" class="w-[1em] h-[1em]" />
               </div>
               <div>
-                <div class="text-xs font-mono text-base-content/60 uppercase">{{ $t('about.metrics.arch_title') }}</div>
-                <div class="text-sm font-heading font-bold text-base-content">{{ $t('about.metrics.arch_val') }}</div>
-              </div>
-            </div>
-
-            <div class="p-4 rounded-2xl glass-card flex items-center gap-3.5 hover:border-base-content/20 transition-all">
-              <div class="w-10 h-10 rounded-xl bg-base-200 border border-base-content/10 flex items-center justify-center text-base-content/70 text-lg font-bold">
-                <UiIcon name="activity" class="w-[1em] h-[1em]" />
-              </div>
-              <div>
-                <div class="text-xs font-mono text-base-content/60 uppercase">{{ $t('about.metrics.perf_title') }}</div>
-                <div class="text-sm font-heading font-bold text-base-content">{{ $t('about.metrics.perf_val') }}</div>
-              </div>
-            </div>
-
-            <div class="p-4 rounded-2xl glass-card flex items-center gap-3.5 hover:border-base-content/20 transition-all">
-              <div class="w-10 h-10 rounded-xl bg-base-200 border border-base-content/10 flex items-center justify-center text-base-content/70 text-lg font-bold">
-                <UiIcon name="target" class="w-[1em] h-[1em]" />
-              </div>
-              <div>
-                <div class="text-xs font-mono text-base-content/60 uppercase">{{ $t('about.metrics.ux_title') }}</div>
-                <div class="text-sm font-heading font-bold text-base-content">{{ $t('about.metrics.ux_val') }}</div>
+                <div class="text-xs font-mono text-base-content/60 uppercase">{{ $t(`about.metrics.${m.key}_title`) }}</div>
+                <div class="text-sm font-heading font-bold text-base-content">{{ $t(`about.metrics.${m.key}_val`) }}</div>
               </div>
             </div>
           </div>
