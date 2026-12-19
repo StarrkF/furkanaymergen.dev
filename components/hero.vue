@@ -42,8 +42,6 @@ const typeEffect = () => {
   typeTimeout = setTimeout(typeEffect, delay)
 }
 
-const copyEmail = useCopyEmail(50, 60, 0.75)
-
 const stats = computed(() => [
   { target: 5, suffix: '+', value: '5+', label: t('hero.stats.exp'), icon: 'activity' },
   { target: 10, suffix: '+', value: '10+', label: t('hero.stats.projects'), icon: 'layers' },
@@ -142,18 +140,12 @@ onBeforeUnmount(() => {
         <!-- CTA Buttons Group -->
         <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full pt-2">
           <!-- Primary Explore Projects Button -->
-          <a
+          <ButtonGlass
             href="#projects"
             v-smooth-scroll
-            class="button-glass font-heading font-semibold text-sm sm:text-base inline-flex items-center cursor-pointer"
-          >
-            <span class="button-label">{{ hero.button?.about || $t('hero.button.about') }}</span>
-            <span class="button-icon" aria-hidden="true">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M7 17 17 7M7 7h10v10"/>
-              </svg>
-            </span>
-          </a>
+            :label="hero.button?.about || $t('hero.button.about')"
+            class="font-heading font-semibold text-sm sm:text-base inline-flex items-center cursor-pointer"
+          />
 
           <!-- Download CV Button -->
           <a
@@ -168,17 +160,7 @@ onBeforeUnmount(() => {
           </a>
 
           <!-- Quick Copy Email Button -->
-          <button
-            type="button"
-            @click="copyEmail"
-            class="px-4 py-3.5 rounded-2xl glass-panel hover:bg-base-200/90 text-base-content/80 hover:text-base-content font-mono text-xs sm:text-sm transition-all duration-300 flex items-center gap-2 cursor-pointer shadow-xs hover:scale-105 hover:border-primary/30"
-            :title="$t('hero.button.copy_email')"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-base-content/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-            </svg>
-            <span class="truncate max-w-[150px] sm:max-w-none">faymergen98@gmail.com</span>
-          </button>
+          <CopyEmailButton class="px-4 py-3.5 hover:bg-base-200/90" />
         </div>
       </div>
 

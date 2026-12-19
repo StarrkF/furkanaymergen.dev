@@ -5,7 +5,6 @@ const { t } = useI18n()
 
 const props = defineProps<{
   data: any[]
-  type?: 'work' | 'edu'
 }>()
 
 const timelineRootRef = ref<HTMLElement | null>(null)
@@ -157,7 +156,7 @@ useGsapSection(
       }
     )
   },
-  [() => props.data, () => props.type]
+  [() => props.data]
 )
 </script>
 
@@ -182,7 +181,7 @@ useGsapSection(
     <div class="space-y-8 sm:space-y-12">
       <div
         v-for="(item, index) in processedData"
-        :key="`${props.type || 'tl'}-${index}`"
+        :key="index"
         class="timeline-item relative flex flex-col md:flex-row items-start"
         :class="index % 2 === 0 ? 'md:flex-row-reverse' : ''"
       >

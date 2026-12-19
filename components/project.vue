@@ -1,38 +1,40 @@
 <script setup lang="ts">
-import { ref, computed, watchEffect } from 'vue'
+import { ref, computed } from 'vue'
 
 const { tm, t } = useI18n()
-const projects = ref<any[]>([])
 const activeFilter = ref('all')
-const activeSlideIndex = ref(0)
-const swiperInstance = ref<any>(null)
+const { activeIndex, breakpoints, onSwiper, onSlideChange, prev, next } = useSwiperNav()
 
-watchEffect(() => {
+const projects = computed(() => {
   const p = tm('project.items')
-  projects.value = Array.isArray(p) ? p : []
+  return Array.isArray(p) ? p : []
 })
 
+const text = (p: any) => `${p?.title || ''} ${p?.summary || ''}`.toLowerCase()
+const has = (s: string, ...words: string[]) => words.some(w => s.includes(w))
+
 const isCategory = (project: any, category: string) => {
-  const s = ((project?.title || '') + ' ' + (project?.summary || '')).toLowerCase()
+  const s = text(project)
   if (category === 'all') return true
-  if (category === 'fullstack') return s.includes('fullstack') || s.includes('laravel') || s.includes('nuxt') || s.includes('vue')
-  if (category === 'frontend') return s.includes('vue') || s.includes('nuxt') || s.includes('tailwind') || s.includes('ui') || s.includes('pixel')
-  if (category === 'backend') return s.includes('laravel') || s.includes('spring') || s.includes('java') || s.includes('docker') || s.includes('api') || s.includes('kütüphane') || s.includes('library')
+  if (category === 'fullstack') return has(s, 'fullstack', 'laravel', 'nuxt', 'vue')
+  if (category === 'frontend') return has(s, 'vue', 'nuxt', 'tailwind', 'ui', 'pixel')
+  if (category === 'backend') return has(s, 'laravel', 'spring', 'java', 'docker', 'api', 'kütüphane', 'library')
   return true
 }
 
-const categories = computed(() => [
-  { id: 'all', label: t('project.categories.all'), count: projects.value.length },
-  { id: 'fullstack', label: t('project.categories.fullstack'), count: projects.value.filter(p => isCategory(p, 'fullstack')).length },
-  { id: 'frontend', label: t('project.categories.frontend'), count: projects.value.filter(p => isCategory(p, 'frontend')).length },
-  { id: 'backend', label: t('project.categories.backend'), count: projects.value.filter(p => isCategory(p, 'backend')).length }
-])
+const categories = computed(() =>
+  ['all', 'fullstack', 'frontend', 'backend'].map(id => ({
+    id,
+    label: t(`project.categories.${id}`),
+    count: projects.value.filter(p => isCategory(p, id)).length
+  }))
+)
 
 const getProjectCategoryLabel = (project: any) => {
-  const s = ((project?.title || '') + ' ' + (project?.summary || '')).toLowerCase()
-  if (s.includes('fullstack') || (s.includes('laravel') && (s.includes('vue') || s.includes('nuxt')))) return 'Fullstack System'
-  if (s.includes('vue') || s.includes('nuxt') || s.includes('tailwind') || s.includes('pixel')) return 'Frontend & UI'
-  if (s.includes('laravel') || s.includes('spring') || s.includes('api') || s.includes('docker')) return 'Backend & API'
+  const s = text(project)
+  if (s.includes('fullstack') || (s.includes('laravel') && has(s, 'vue', 'nuxt'))) return 'Fullstack System'
+  if (has(s, 'vue', 'nuxt', 'tailwind', 'pixel')) return 'Frontend & UI'
+  if (has(s, 'laravel', 'spring', 'api', 'docker')) return 'Backend & API'
   return 'Web Application'
 }
 
@@ -41,64 +43,26 @@ const filteredProjects = computed(() => {
   return projects.value.filter(p => isCategory(p, activeFilter.value))
 })
 
-interface TechBadge {
-  name: string
-}
-
-const getTechStack = (title: string, summary: string): TechBadge[] => {
-  const s = (title + ' ' + summary).toLowerCase()
-  const badges: TechBadge[] = []
-  if (s.includes('laravel')) badges.push({ name: 'Laravel' })
-  if (s.includes('vue 3') || s.includes('vue')) badges.push({ name: 'Vue 3' })
-  if (s.includes('nuxt 3') || s.includes('nuxt')) badges.push({ name: 'Nuxt 3' })
-  if (s.includes('spring')) badges.push({ name: 'Spring Boot' })
-  if (s.includes('java') && !s.includes('script')) badges.push({ name: 'Java' })
-  if (s.includes('docker')) badges.push({ name: 'Docker' })
-  if (s.includes('tailwind')) badges.push({ name: 'Tailwind' })
-  if (s.includes('unity') || s.includes('c#')) badges.push({ name: 'Unity C#' })
-  if (s.includes('swagger') || s.includes('api') || s.includes('rest')) badges.push({ name: 'REST API' })
-  if (s.includes('action') || s.includes('ci/cd')) badges.push({ name: 'CI/CD' })
-  if (badges.length === 0) badges.push({ name: 'Fullstack' })
+const getTechStack = (project: any): string[] => {
+  const s = text(project)
+  const badges: string[] = []
+  if (s.includes('laravel')) badges.push('Laravel')
+  if (has(s, 'vue 3', 'vue')) badges.push('Vue 3')
+  if (has(s, 'nuxt 3', 'nuxt')) badges.push('Nuxt 3')
+  if (s.includes('spring')) badges.push('Spring Boot')
+  if (s.includes('java') && !s.includes('script')) badges.push('Java')
+  if (s.includes('docker')) badges.push('Docker')
+  if (s.includes('tailwind')) badges.push('Tailwind')
+  if (has(s, 'unity', 'c#')) badges.push('Unity C#')
+  if (has(s, 'swagger', 'api', 'rest')) badges.push('REST API')
+  if (has(s, 'action', 'ci/cd')) badges.push('CI/CD')
+  if (badges.length === 0) badges.push('Fullstack')
   return badges
 }
 
 const setFilter = (catId: string) => {
   activeFilter.value = catId
-  activeSlideIndex.value = 0
-  if (swiperInstance.value) {
-    swiperInstance.value.slideTo(0)
-  }
-}
-
-const onSwiperInit = (swiper: any) => {
-  swiperInstance.value = swiper
-}
-
-const onSlideChange = (swiper: any) => {
-  activeSlideIndex.value = swiper.realIndex || 0
-}
-
-const slidePrev = () => {
-  if (swiperInstance.value) swiperInstance.value.slidePrev()
-}
-
-const slideNext = () => {
-  if (swiperInstance.value) swiperInstance.value.slideNext()
-}
-
-const breakpoints = {
-  320: {
-    slidesPerView: 1,
-    spaceBetween: 16
-  },
-  768: {
-    slidesPerView: 2,
-    spaceBetween: 24
-  },
-  1180: {
-    slidesPerView: 3,
-    spaceBetween: 28
-  }
+  activeIndex.value = 0
 }
 </script>
 
@@ -140,41 +104,12 @@ const breakpoints = {
         </div>
 
         <!-- Right Side: Slide Counter & Nav Controls -->
-        <div class="flex items-center gap-3 self-end sm:self-auto">
-          <!-- Slide Counter -->
-          <div class="px-3.5 py-1.5 rounded-xl glass-panel flex items-center gap-2 border border-base-content/10 text-xs font-mono font-bold text-base-content/70">
-            <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-            <span>
-              <span class="text-base-content">{{ String(activeSlideIndex + 1).padStart(2, '0') }}</span>
-              <span class="mx-1 text-base-content/30">/</span>
-              <span>{{ String(filteredProjects.length).padStart(2, '0') }}</span>
-            </span>
-          </div>
-
-          <!-- Glass Prev / Next Arrows -->
-          <div class="flex items-center gap-1.5 p-1 rounded-2xl glass-panel border border-base-content/10 shadow-sm">
-            <button
-              type="button"
-              @click="slidePrev"
-              class="w-8 h-8 rounded-xl hover:bg-primary/10 hover:border-primary/30 text-base-content/80 hover:text-primary flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-105 active:scale-95"
-              aria-label="Previous Slide"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="m15 18-6-6 6-6"/>
-              </svg>
-            </button>
-            <button
-              type="button"
-              @click="slideNext"
-              class="w-8 h-8 rounded-xl hover:bg-primary/10 hover:border-primary/30 text-base-content/80 hover:text-primary flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-105 active:scale-95"
-              aria-label="Next Slide"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="m9 18 6-6-6-6"/>
-              </svg>
-            </button>
-          </div>
-        </div>
+        <SliderControls
+          :current="activeIndex"
+          :total="filteredProjects.length"
+          @prev="prev"
+          @next="next"
+        />
 
       </div>
 
@@ -187,7 +122,7 @@ const breakpoints = {
           :pagination="{ clickable: true }"
           :breakpoints="breakpoints"
           :modules="[SwiperPagination]"
-          @swiper="onSwiperInit"
+          @swiper="onSwiper"
           @slideChange="onSlideChange"
         >
           <swiper-slide
@@ -196,11 +131,7 @@ const breakpoints = {
             class="!h-auto pb-14 flex flex-col"
           >
             <!-- Project Card Container -->
-            <div class="flex-1 w-full rounded-3xl glass-card overflow-hidden flex flex-col justify-between group relative border border-base-content/10 hover:border-base-content/20 transition-all duration-500 hover:-translate-y-2 shadow-md select-none">
-
-              <!-- Ambient Corner Glow & Glowing Top Line -->
-              <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div class="absolute -top-16 -right-16 w-36 h-36 bg-base-content/5 rounded-full blur-2xl group-hover:bg-base-content/10 transition-all duration-500 pointer-events-none"></div>
+            <SlideCard>
 
               <!-- Card Top Header: Terminal Controls & Meta Badges -->
               <div class="px-5 py-3.5 bg-base-200/80 border-b border-base-content/10 flex items-center justify-between gap-3 shrink-0 backdrop-blur-xl">
@@ -243,14 +174,13 @@ const breakpoints = {
                     {{ $t('project.tech_stack_label') }}
                   </div>
                   <div class="flex flex-wrap gap-1.5">
-                    <span
-                      v-for="tech in getTechStack(project.title, project.summary)"
-                      :key="tech.name"
-                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-base-200/90 text-base-content/90 border border-base-content/10 text-xs font-mono group-hover:border-base-content/20 transition-all duration-300 hover:scale-105"
+                    <DotChip
+                      v-for="tech in getTechStack(project)"
+                      :key="tech"
+                      class="transition-all duration-300 hover:scale-105"
                     >
-                      <span class="w-1.5 h-1.5 rounded-full shrink-0 shadow-xs bg-base-content/40"></span>
-                      <span>{{ tech.name }}</span>
-                    </span>
+                      {{ tech }}
+                    </DotChip>
                   </div>
                 </div>
 
@@ -276,22 +206,16 @@ const breakpoints = {
                 </span>
 
                 <!-- Live Preview Link -->
-                <a
+                <ButtonGlass
                   v-if="project.link && !project.link.includes('#')"
                   :href="project.link"
                   target="_blank"
-                  class="button-glass button-glass--compact flex-1 font-heading font-semibold text-xs flex items-center cursor-pointer"
-                >
-                  <span class="button-label">{{ $t('project.button.preview') }}</span>
-                  <span class="button-icon" aria-hidden="true">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M7 17 17 7M7 7h10v10"/>
-                    </svg>
-                  </span>
-                </a>
+                  :label="$t('project.button.preview')"
+                  class="button-glass--compact flex-1 font-heading font-semibold text-xs flex items-center cursor-pointer"
+                />
               </div>
 
-            </div>
+            </SlideCard>
           </swiper-slide>
         </swiper>
       </div>

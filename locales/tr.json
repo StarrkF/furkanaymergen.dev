@@ -308,10 +308,5 @@
         "contact": "İletişime Geç",
         "tagline": "Software Engineer",
         "logo_subtitle": "Backend & Kurumsal Yazılım"
-    },
-    "tool": {
-        "title": "Araçlar & Teknolojiler",
-        "summary": "Kurumsal ve kişisel projelerde aktif olarak kullandığım teknolojiler ve araçlar.",
-        "ecosystem_badge": "Teknoloji & Araç Seti"
     }
 }

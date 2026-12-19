@@ -20,8 +20,6 @@ const updateTime = () => {
   })
 }
 
-const copyEmail = useCopyEmail(70, 70, 0.8)
-
 useGsapSection(contactRef, ({ gsap, SplitText, mm, root }) => {
   mm.add(
     {
@@ -145,7 +143,6 @@ useGsapSection(contactRef, ({ gsap, SplitText, mm, root }) => {
     }
   )
 })
-
 watch(isActive, active => {
   clearInterval(timer)
   if (active) {
@@ -203,32 +200,16 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-8 sm:mt-10 w-full">
           <!-- Direct Mail Trigger -->
           <div class="contact-action-item contact-magnetic inline-flex">
-            <a
+            <ButtonGlass
               href="mailto:faymergen98@gmail.com"
-              class="button-glass font-heading font-semibold text-sm sm:text-base inline-flex items-center cursor-pointer"
-            >
-              <span class="button-label">{{ $t('contact.send_email') }}</span>
-              <span class="button-icon" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M7 17 17 7M7 7h10v10"/>
-                </svg>
-              </span>
-            </a>
+              :label="$t('contact.send_email')"
+              class="font-heading font-semibold text-sm sm:text-base inline-flex items-center cursor-pointer"
+            />
           </div>
 
           <!-- Quick Copy Trigger -->
           <div class="contact-action-item contact-magnetic inline-flex">
-            <button
-              type="button"
-              @click="copyEmail"
-              class="px-5 sm:px-6 py-3.5 sm:py-4 rounded-2xl glass-panel text-base-content font-mono text-xs sm:text-sm transition-[background-color,border-color,box-shadow] duration-300 shadow-sm flex items-center gap-2 cursor-pointer hover:border-primary/30"
-              :title="$t('hero.button.copy_email')"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-base-content/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-              </svg>
-              <span class="truncate max-w-[180px] sm:max-w-none">faymergen98@gmail.com</span>
-            </button>
+            <CopyEmailButton class="px-5 sm:px-6 py-3.5 sm:py-4" />
           </div>
         </div>
 

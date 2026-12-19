@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const { t, tm, locale } = useI18n()
+const { locale } = useI18n()
 
 const scrollTop = () => {
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })

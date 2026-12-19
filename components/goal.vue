@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue'
+import { ref, computed } from 'vue'
 
 const { tm, locale } = useI18n()
 const sectionRef = ref<HTMLElement | null>(null)
 const deckRef = ref<HTMLElement | null>(null)
 const railProgressRef = ref<HTMLElement | null>(null)
-
-const goals = ref<any[]>([])
 const activeSlideIndex = ref(0)
 
-watchEffect(() => {
+const goals = computed(() => {
   const g = tm('goal.items')
-  goals.value = Array.isArray(g) ? g : []
+  return Array.isArray(g) ? g : []
 })
 
 const getPillars = (index: number) => {
@@ -299,15 +297,13 @@ useGsapSection(sectionRef, ({ gsap, ScrollTrigger, mm }) => {
                   <div class="text-[10px] font-mono uppercase tracking-wider text-base-content/50 font-bold">
                     {{ $t('goal.key_pillars_label') }}
                   </div>
-                  <div class="flex flex-wrap gap-2">
-                    <span
+                  <div class="flex flex-wrap gap-1.5">
+                    <DotChip
                       v-for="(chip, cIdx) in getPillars(index).chips"
                       :key="cIdx"
-                      class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-base-200/90 text-base-content/90 border border-base-content/10 text-xs font-mono group-hover:border-base-content/20 transition-colors"
                     >
-                      <span class="w-1.5 h-1.5 rounded-full bg-primary/70 shrink-0"></span>
-                      <span>{{ chip }}</span>
-                    </span>
+                      {{ chip }}
+                    </DotChip>
                   </div>
                 </div>
 

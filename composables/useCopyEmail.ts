@@ -1,4 +1,4 @@
-export function useCopyEmail(particleCount: number, spread: number, y: number) {
+export function useCopyEmail() {
   const { t, locale } = useI18n()
   const { showToast } = useToast()
 
@@ -14,9 +14,9 @@ export function useCopyEmail(particleCount: number, spread: number, y: number) {
     try {
       const { default: confetti } = await import('canvas-confetti')
       confetti({
-        particleCount,
-        spread,
-        origin: { y },
+        particleCount: 60,
+        spread: 65,
+        origin: { y: 0.8 },
         colors: ['#71717a', '#a1a1aa', '#d4d4d8', '#94a3b8'],
         disableForReducedMotion: true
       })
