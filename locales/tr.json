@@ -112,6 +112,8 @@
         "education_tab": "Eğitim",
         "work_life_tab": "İş Hayatı",
         "present": "Günümüz",
+        "prev": "Önceki",
+        "next": "Sonraki",
         "year_suffix": " yıl ",
         "month_suffix": " ay",
         "less_than_month": "1 aydan az",
@@ -201,6 +203,11 @@
         },
         "tech_stack_label": "Teknolojiler",
         "proprietary": "Kapalı Kaynak",
+        "featured_badge": "Öne Çıkan",
+        "live_label": "Canlı",
+        "scroll_hint": "Kaydırarak ilerle",
+        "prev_project": "Önceki proje",
+        "next_project": "Sonraki proje",
         "button": {
             "source": "Kaynak Kodu",
             "preview": "Canlı Önizleme"
@@ -209,42 +216,49 @@
             {
                 "title": "Teknoptik",
                 "summary": "Laravel, Blade ve AJAX kullanılarak geliştirilmiş ürün katalog ve kurumsal web platformu.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/teknoptik.com",
                 "link": "https://teknoptik.com/"
             },
             {
                 "title": "Kişisel Portfolyo Sitesi",
                 "summary": "Nuxt 3, Vue 3 ve Tailwind CSS ile geliştirilmiş çok dilli kişisel portfolyo web sitesi.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/furkanaymergen.dev",
                 "link": "https://furkanaymergen.dev/"
             },
             {
                 "title": "Başkent Vizyon Hukuk Bürosu",
                 "summary": "Laravel ve Vue.js ile geliştirilmiş içerik yönetim paneli ve kurumsal web sitesi.",
+                "image": "/images/project-default.svg",
                 "source_code": "#",
                 "link": "https://baskentvizyonhukuk.com/"
             },
             {
                 "title": "Todo App",
                 "summary": "Vue 3, Tailwind CSS ve GitHub Actions CI/CD akışıyla geliştirilmiş görev yönetim uygulaması.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/todo-vue-tailwind",
                 "link": "https://starrkf.github.io/todo-vue-tailwind"
             },
             {
                 "title": "Dinamik Kişisel Kütüphane",
                 "summary": "Kitap takibi, dinamik filtreleme ve istatistik grafikleri sunan Laravel REST API, Vue.js ve GitHub Actions tabanlı fullstack uygulama.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/dynamic-library",
                 "link": "https://lib.furkanaymergen.dev/"
             },
             {
                 "title": "LizardApp",
                 "summary": "Dil öğrenme uygulaması için geliştirilmiş Laravel REST API servisi, Swagger dokümantasyonu ve rol tabanlı yönetim paneli.",
+                "image": "/images/project-default.svg",
                 "source_code": "#",
                 "link": "#"
             },
             {
                 "title": "Adventurer Pixel 2D",
                 "summary": "Mezuniyet projesi kapsamında Unity ve C# ile geliştirilmiş 2 boyutlu platform oyunu.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/Adventurer-Pixel-2D-Graduation-Project",
                 "link": "#"
             }

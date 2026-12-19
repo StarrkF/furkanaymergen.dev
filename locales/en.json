@@ -112,6 +112,8 @@
         "education_tab": "Education",
         "work_life_tab": "Work Life",
         "present": "Present",
+        "prev": "Previous",
+        "next": "Next",
         "year_suffix": " yrs ",
         "month_suffix": " mos",
         "less_than_month": "< 1 mo",
@@ -201,6 +203,11 @@
         },
         "tech_stack_label": "Tech Stack",
         "proprietary": "Closed Source",
+        "featured_badge": "Featured",
+        "live_label": "Live",
+        "scroll_hint": "Scroll to glide",
+        "prev_project": "Previous project",
+        "next_project": "Next project",
         "button": {
             "source": "Source Code",
             "preview": "Live Preview"
@@ -209,42 +216,49 @@
             {
                 "title": "Teknoptik",
                 "summary": "Product catalog and corporate web platform built with Laravel, Blade templates, and AJAX.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/teknoptik.com",
                 "link": "https://teknoptik.com/"
             },
             {
                 "title": "Personal Portfolio Website",
                 "summary": "Multilingual personal portfolio site built with Nuxt 3, Vue 3, and Tailwind CSS.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/furkanaymergen.dev",
                 "link": "https://furkanaymergen.dev/"
             },
             {
                 "title": "Başkent Vizyon Law Firm",
                 "summary": "Corporate website with a custom content management panel built using Laravel and Vue.js.",
+                "image": "/images/project-default.svg",
                 "source_code": "#",
                 "link": "https://baskentvizyonhukuk.com/"
             },
             {
                 "title": "Todo App",
                 "summary": "Task management web app built with Vue 3, Tailwind CSS, and GitHub Actions CI/CD.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/todo-vue-tailwind",
                 "link": "https://starrkf.github.io/todo-vue-tailwind"
             },
             {
                 "title": "Dynamic Personal Library",
                 "summary": "Fullstack book tracking app with dynamic filtering and statistics charts powered by Laravel REST API, Vue.js, and GitHub Actions.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/dynamic-library",
                 "link": "https://lib.furkanaymergen.dev/"
             },
             {
                 "title": "LizardApp",
                 "summary": "Backend platform for a language learning app featuring a Laravel REST API, Swagger documentation, and a role-based admin panel.",
+                "image": "/images/project-default.svg",
                 "source_code": "#",
                 "link": "#"
             },
             {
                 "title": "Adventurer Pixel 2D",
                 "summary": "2D platform game built with Unity and C# as a university graduation project.",
+                "image": "/images/project-default.svg",
                 "source_code": "https://github.com/StarrkF/Adventurer-Pixel-2D-Graduation-Project",
                 "link": "#"
             }

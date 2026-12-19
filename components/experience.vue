@@ -29,7 +29,7 @@ const onTimelineLeave = (el: Element, done: () => void) => {
   }
   gsap.to(el, {
     opacity: 0,
-    y: -14,
+    x: -20,
     duration: 0.22,
     ease: 'power2.in',
     onComplete: done
@@ -44,10 +44,10 @@ const onTimelineEnter = (el: Element, done: () => void) => {
   }
   gsap.fromTo(
     el,
-    { opacity: 0, y: 18 },
+    { opacity: 0, x: 24 },
     {
       opacity: 1,
-      y: 0,
+      x: 0,
       duration: 0.35,
       ease: 'power3.out',
       onComplete: () => {
@@ -78,8 +78,8 @@ useGsapSection(sectionRef, ({ gsap: g, mm }) => {
 </script>
 
 <template>
-  <section ref="sectionRef" id="experiences" class="min-h-screen py-20 px-4 sm:px-6 lg:px-12 relative z-10 overflow-x-clip">
-    <div class="max-w-6xl mx-auto">
+  <section ref="sectionRef" id="experiences" class="py-16 sm:py-20 px-4 sm:px-6 lg:px-12 relative z-10 overflow-x-clip">
+    <div class="max-w-7xl mx-auto">
 
       <!-- Section Title -->
       <section-title
@@ -90,7 +90,7 @@ useGsapSection(sectionRef, ({ gsap: g, mm }) => {
       </section-title>
 
       <!-- Glassmorphic Tab Switcher -->
-      <div ref="tabsBarRef" class="flex justify-center mt-8 mb-14 sm:mb-16">
+      <div ref="tabsBarRef" class="flex justify-center mt-6 mb-8 sm:mb-10">
         <div class="p-1.5 rounded-full glass-panel flex items-center gap-2 shadow-sm border border-base-content/10" role="tablist">
           <button
             v-for="tab in tabs"
