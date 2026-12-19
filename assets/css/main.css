@@ -135,7 +135,7 @@
 
   body {
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--color-base-100, #141518);
     color: var(--color-base-content, #eceef2);
     transition: background-color 0.2s ease, color 0.2s ease;
@@ -162,6 +162,20 @@
   border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
   box-shadow: 0 12px 28px -14px rgb(0 0 0 / 18%);
   transform: translateY(-4px);
+}
+
+/* Surface variant for GSAP-transformed/scrubbed cards: no CSS transform transition fighting GSAP */
+.gsap-surface {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.gsap-surface:hover {
+  transform: none;
+}
+
+.split-line-mask {
+  overflow: clip;
+  vertical-align: bottom;
 }
 
 /* Ultra-Luxurious Glass Terminal */
@@ -221,7 +235,7 @@
 .code-string { color: var(--code-string); }
 .code-type { color: var(--code-type); }
 .code-variable { color: var(--code-function); }
-.code-muted, .code-line-number { color: var(--code-muted); }1
+.code-muted, .code-line-number { color: var(--code-muted); }
 .code-line-number { flex-shrink: 0; }
 .code-success { color: var(--code-success); }
 .code-status-dot { background: var(--code-success); }
@@ -305,6 +319,8 @@
   gap: 0.5rem;
   padding: 0.5rem 0.875rem;
 }
+
+.button-glass--compact .button-label { white-space: nowrap; }
 
 .button-glass--compact .button-icon svg { width: 0.85rem; height: 0.85rem; }
 .button-glass:focus-visible::before { animation: button-reflection 650ms ease-out; }
@@ -487,12 +503,6 @@
   }
 }
 
-/* Content stays readable before hydration, without JS, and with reduced motion. */
-[data-aos]:not(.aos-init) {
-  opacity: 1;
-  transform: none;
-}
-
 .skip-link {
   position: fixed;
   top: 12px;
@@ -514,7 +524,6 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  [data-aos] { opacity: 1 !important; transform: none !important; }
   .button-glass::before { display: none; }
   .button-glass:active,
   .button-glass:hover .button-icon svg,

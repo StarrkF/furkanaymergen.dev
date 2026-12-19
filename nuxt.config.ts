@@ -7,9 +7,11 @@ export default defineNuxtConfig({
     pageTransition: { name: 'page', mode: 'out-in' }
   },
   plugins: [
-    { src: '~/plugins/smooth-scroll.js', ssr: false },
-    { src: '~/plugins/aos.js', mode: 'client' }
+    { src: '~/plugins/smooth-scroll.js', ssr: false }
   ],
+  build: {
+    transpile: ['gsap']
+  },
   css: ['~/assets/css/main.css'],
   nitro: {
     compressPublicAssets: true,

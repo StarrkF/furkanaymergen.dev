@@ -45,11 +45,36 @@ const typeEffect = () => {
 const copyEmail = useCopyEmail(50, 60, 0.75)
 
 const stats = computed(() => [
-  { value: '5+', label: t('hero.stats.exp'), icon: 'activity' },
-  { value: '10+', label: t('hero.stats.projects'), icon: 'layers' },
-  { value: '15+', label: t('hero.stats.tools'), icon: 'tools' },
-  { value: '100%', label: t('hero.stats.arch'), icon: 'shield' }
+  { target: 5, suffix: '+', value: '5+', label: t('hero.stats.exp'), icon: 'activity' },
+  { target: 10, suffix: '+', value: '10+', label: t('hero.stats.projects'), icon: 'layers' },
+  { target: 15, suffix: '+', value: '15+', label: t('hero.stats.tools'), icon: 'tools' },
+  { target: 100, suffix: '%', value: '100%', label: t('hero.stats.arch'), icon: 'shield' }
 ])
+
+useGsapSection(heroRef, ({ gsap, mm, root }) => {
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
+    const statNumbers = root.querySelectorAll<HTMLElement>('.hero-stat-number')
+    statNumbers.forEach((el, idx) => {
+      const target = Number(el.dataset.target || 0)
+      const suffix = el.dataset.suffix || ''
+      if (!target) return
+      const proxy = { val: 0 }
+      gsap.to(proxy, {
+        val: target,
+        duration: 1.25,
+        delay: 0.2 + idx * 0.08,
+        ease: 'power3.out',
+        snap: { val: 1 },
+        onUpdate: () => {
+          el.textContent = `${Math.round(proxy.val)}${suffix}`
+        },
+        onComplete: () => {
+          el.textContent = `${target}${suffix}`
+        }
+      })
+    })
+  })
+})
 
 watch(isActive, active => {
   clearTimeout(typeTimeout)
@@ -72,15 +97,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="heroRef" id="home" :class="{ 'motion-paused': !isActive }" class="relative min-h-screen pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-12 flex flex-col justify-center items-center overflow-hidden">
+  <section ref="heroRef" id="home" :class="{ 'motion-paused': !isActive }" class="relative min-h-screen pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-12 flex flex-col justify-center items-center overflow-x-clip">
     <!-- Main Content Container -->
     <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center z-10">
-      
-      <!-- Left Column: Bio, Titles, Magnetic CTAs -->
+
+      <!-- Left Column: Bio, Titles, CTAs -->
       <div class="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left space-y-5 sm:space-y-8">
-        
+
         <!-- Status Badge -->
-        <div data-aos="fade-down" class="glow-badge inline-flex items-center gap-2 px-4 py-2 rounded-full text-base-content/70 text-xs sm:text-sm font-mono shadow-sm">
+        <div class="glow-badge inline-flex items-center gap-2 px-4 py-2 rounded-full text-base-content/70 text-xs sm:text-sm font-mono shadow-sm">
           <span class="flex h-2 w-2 relative">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
             <span class="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
@@ -91,14 +116,14 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Grand Heading & Role Typewriter -->
-        <div data-aos="fade-up" data-aos-delay="100" class="space-y-2 sm:space-y-3 w-full">
+        <div class="space-y-2 sm:space-y-3 w-full">
           <div class="font-mono text-xs sm:text-sm uppercase tracking-widest text-base-content/60">
             {{ $t('hero.greeting') }}
           </div>
           <h1 class="text-4xl sm:text-6xl md:text-7xl font-heading font-black tracking-tight text-base-content leading-tight">
             M.Furkan Aymergen
           </h1>
-          
+
           <!-- Dynamic Typewriter Line -->
           <p class="sr-only">{{ roles.join(', ') }}</p>
           <div aria-hidden="true" class="flex items-center justify-center lg:justify-start min-h-[44px] text-xl sm:text-2xl md:text-3xl font-heading font-semibold text-base-content/80 gap-1 flex-wrap">
@@ -110,12 +135,12 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Hero Subtitle Narrative -->
-        <p data-aos="fade-up" data-aos-delay="200" class="text-base-content/80 font-sans text-base sm:text-lg md:text-xl font-light leading-relaxed max-w-2xl">
+        <p class="text-base-content/80 font-sans text-base sm:text-lg md:text-xl font-light leading-relaxed max-w-2xl">
           {{ hero.text }}
         </p>
 
         <!-- CTA Buttons Group -->
-        <div data-aos="fade-up" data-aos-delay="300" class="flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full pt-2">
+        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 w-full pt-2">
           <!-- Primary Explore Projects Button -->
           <a
             href="#projects"
@@ -157,10 +182,10 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- Right Column: Interactive Code Console / 3D Glass Terminal Showcase -->
-      <div data-aos="zoom-in" data-aos-delay="200" class="lg:col-span-5 w-full flex justify-center">
+      <!-- Right Column: Interactive Code Console / Glass Terminal Showcase -->
+      <div class="lg:col-span-5 w-full flex justify-center">
         <div class="w-full max-w-lg rounded-3xl glass-terminal code-theme overflow-hidden transform hover:-translate-y-2 transition-all duration-500">
-          
+
           <!-- Terminal Header Bar (Frosted Glass) -->
           <div class="code-header flex items-center justify-between gap-2 px-5 py-3.5">
             <div class="flex items-center space-x-2">
@@ -180,7 +205,7 @@ onBeforeUnmount(() => {
 
           <!-- Code Snippet Display with Glass Gradient & Line Numbers -->
           <div class="code-body relative p-5 sm:p-6 font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto space-y-1.5">
-            
+
             <div class="flex items-center gap-3">
               <span class="code-line-number select-none text-[11px] w-5 text-right font-mono">01</span>
               <div>
@@ -226,14 +251,14 @@ onBeforeUnmount(() => {
             <div class="flex items-center gap-3">
               <span class="code-line-number select-none text-[11px] w-5 text-right font-mono">06</span>
               <div class="pl-2 sm:pl-4">
-                <span class="code-property">architecture:</span> <span class="code-string">'Clean & Scalable'</span>,
+                <span class="code-property">architecture:</span> <span class="code-string">'Clean &amp; Scalable'</span>,
               </div>
             </div>
 
             <div class="flex items-center gap-3">
               <span class="code-line-number select-none text-[11px] w-5 text-right font-mono">07</span>
               <div class="pl-2 sm:pl-4">
-                <span class="code-property">status:</span> <span class="code-string font-semibold">'Building scalable & clean architectures'</span>
+                <span class="code-property">status:</span> <span class="code-string font-semibold">'Building scalable &amp; clean architectures'</span>
               </div>
             </div>
 
@@ -258,10 +283,14 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Hero Stats Ribbon -->
-    <div data-aos="fade-up" data-aos-delay="400" class="w-full max-w-6xl mx-auto mt-14 sm:mt-20 z-10">
+    <div class="w-full max-w-6xl mx-auto mt-14 sm:mt-20 z-10">
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 p-3 sm:p-6 rounded-3xl glass-card">
         <div v-for="(stat, idx) in stats" :key="idx" class="flex flex-col items-center justify-center p-3 text-center border-r last:border-r-0 border-base-content/10">
-          <div class="text-2xl sm:text-3xl lg:text-4xl font-heading font-black text-base-content">
+          <div
+            class="hero-stat-number text-2xl sm:text-3xl lg:text-4xl font-heading font-black text-base-content tabular-nums"
+            :data-target="stat.target"
+            :data-suffix="stat.suffix"
+          >
             {{ stat.value }}
           </div>
           <div class="text-xs sm:text-sm font-sans font-medium text-base-content/70 mt-1 flex items-center gap-1">

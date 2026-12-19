@@ -171,7 +171,7 @@ const titleSizes = computed(() => {
     <div v-if="showText" class="flex flex-col">
       <div class="flex items-center gap-1.5">
         <span
-          class="font-heading font-extrabold tracking-tight text-base-content group-hover:text-primary transition-colors"
+          class="font-heading font-extrabold tracking-tight text-base-content group-hover:text-primary transition-colors whitespace-nowrap"
           :class="titleSizes"
         >
           <span class="hidden sm:inline">Furkan Aymergen</span>

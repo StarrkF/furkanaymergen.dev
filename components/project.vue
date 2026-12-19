@@ -1,23 +1,16 @@
 <script setup lang="ts">
 import { ref, computed, watchEffect } from 'vue'
 
-const { tm, t, locale } = useI18n()
+const { tm, t } = useI18n()
 const projects = ref<any[]>([])
 const activeFilter = ref('all')
 const activeSlideIndex = ref(0)
-let swiperInstance = ref<any>(null)
+const swiperInstance = ref<any>(null)
 
 watchEffect(() => {
   const p = tm('project.items')
   projects.value = Array.isArray(p) ? p : []
 })
-
-const categories = computed(() => [
-  { id: 'all', label: t('project.categories.all'), count: projects.value.length },
-  { id: 'fullstack', label: t('project.categories.fullstack'), count: projects.value.filter(p => isCategory(p, 'fullstack')).length },
-  { id: 'frontend', label: t('project.categories.frontend'), count: projects.value.filter(p => isCategory(p, 'frontend')).length },
-  { id: 'backend', label: t('project.categories.backend'), count: projects.value.filter(p => isCategory(p, 'backend')).length }
-])
 
 const isCategory = (project: any, category: string) => {
   const s = ((project?.title || '') + ' ' + (project?.summary || '')).toLowerCase()
@@ -27,6 +20,13 @@ const isCategory = (project: any, category: string) => {
   if (category === 'backend') return s.includes('laravel') || s.includes('spring') || s.includes('java') || s.includes('docker') || s.includes('api') || s.includes('kütüphane') || s.includes('library')
   return true
 }
+
+const categories = computed(() => [
+  { id: 'all', label: t('project.categories.all'), count: projects.value.length },
+  { id: 'fullstack', label: t('project.categories.fullstack'), count: projects.value.filter(p => isCategory(p, 'fullstack')).length },
+  { id: 'frontend', label: t('project.categories.frontend'), count: projects.value.filter(p => isCategory(p, 'frontend')).length },
+  { id: 'backend', label: t('project.categories.backend'), count: projects.value.filter(p => isCategory(p, 'backend')).length }
+])
 
 const getProjectCategoryLabel = (project: any) => {
   const s = ((project?.title || '') + ' ' + (project?.summary || '')).toLowerCase()
@@ -62,6 +62,14 @@ const getTechStack = (title: string, summary: string): TechBadge[] => {
   return badges
 }
 
+const setFilter = (catId: string) => {
+  activeFilter.value = catId
+  activeSlideIndex.value = 0
+  if (swiperInstance.value) {
+    swiperInstance.value.slideTo(0)
+  }
+}
+
 const onSwiperInit = (swiper: any) => {
   swiperInstance.value = swiper
 }
@@ -95,27 +103,28 @@ const breakpoints = {
 </script>
 
 <template>
-  <section id="projects" class="min-h-screen py-20 px-4 sm:px-6 lg:px-12 relative z-10 overflow-hidden">
+  <section id="projects" class="min-h-screen py-20 px-4 sm:px-6 lg:px-12 relative z-10 overflow-x-clip">
     <div class="max-w-7xl mx-auto">
-      
-      <!-- Section Title -->
+
+      <!-- Section Title (GSAP disabled for Projects section) -->
       <section-title
         :badge="$t('project.badge')"
         :subtitle="$t('project.summary')"
+        :animated="false"
       >
         {{ $t('project.title') }}
       </section-title>
 
       <!-- Filter Controls & Slider Navigation Bar -->
-      <div data-aos="fade-up" class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 mb-10 w-full">
-        
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 mb-10 w-full">
+
         <!-- Category Filter Pills -->
         <div class="flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-2xl glass-panel w-full sm:w-auto border border-base-content/10">
           <button
             v-for="cat in categories"
             :key="cat.id"
             type="button"
-            @click="activeFilter = cat.id"
+            @click="setFilter(cat.id)"
             class="px-3.5 py-1.5 rounded-xl text-xs font-mono font-medium transition-all duration-300 cursor-pointer flex items-center gap-1.5"
             :class="[
               activeFilter === cat.id
@@ -169,8 +178,8 @@ const breakpoints = {
 
       </div>
 
-      <!-- Redesigned High-End Project Slider -->
-      <div data-aos="zoom-in" data-aos-duration="800" class="relative w-full">
+      <!-- Project Swiper Slider -->
+      <div class="relative w-full">
         <swiper
           class="w-full overflow-visible py-4"
           :grabCursor="true"
@@ -188,7 +197,7 @@ const breakpoints = {
           >
             <!-- Project Card Container -->
             <div class="flex-1 w-full rounded-3xl glass-card overflow-hidden flex flex-col justify-between group relative border border-base-content/10 hover:border-base-content/20 transition-all duration-500 hover:-translate-y-2 shadow-md select-none">
-              
+
               <!-- Ambient Corner Glow & Glowing Top Line -->
               <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               <div class="absolute -top-16 -right-16 w-36 h-36 bg-base-content/5 rounded-full blur-2xl group-hover:bg-base-content/10 transition-all duration-500 pointer-events-none"></div>
@@ -215,10 +224,10 @@ const breakpoints = {
 
               <!-- Card Main Body -->
               <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between">
-                
+
                 <div class="space-y-3">
                   <!-- Project Title -->
-                  <h3 class="text-xl sm:text-2xl font-heading font-black text-base-content transition-colors line-clamp-1">
+                  <h3 class="text-xl sm:text-2xl font-heading font-black text-base-content transition-colors leading-snug">
                     {{ project.title }}
                   </h3>
 
@@ -228,7 +237,7 @@ const breakpoints = {
                   </p>
                 </div>
 
-                <!-- Dynamic Tech Stack Badges with Color Dots -->
+                <!-- Dynamic Tech Stack Badges -->
                 <div class="pt-4 mt-4 border-t border-base-content/10">
                   <div class="text-[10px] font-mono uppercase text-base-content/50 mb-2.5 tracking-wider font-semibold">
                     {{ $t('project.tech_stack_label') }}

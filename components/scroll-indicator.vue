@@ -4,11 +4,11 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 const { locale } = useI18n()
 
 const scrollProgress = ref(0)
-const activeSection = ref('hero')
+const activeSection = ref('home')
 const isVisible = ref(false)
 
 const sections = computed(() => [
-  { id: 'hero', name: locale.value === 'tr' ? 'Giriş' : 'Hero', num: '01' },
+  { id: 'home', name: locale.value === 'tr' ? 'Giriş' : 'Hero', num: '01' },
   { id: 'about', name: locale.value === 'tr' ? 'Hakkımda' : 'About', num: '02' },
   { id: 'experiences', name: locale.value === 'tr' ? 'Deneyimler' : 'Experience', num: '03' },
   { id: 'projects', name: locale.value === 'tr' ? 'Projeler' : 'Projects', num: '04' },
@@ -26,14 +26,17 @@ const updateScroll = () => {
   }
   isVisible.value = winScroll > 100
 
-  // Detect currently active section on viewport
+  // Detect currently active section using document-relative rects (safe around ScrollTrigger pins)
   const scrollPosition = winScroll + window.innerHeight * 0.35
   for (let i = sections.value.length - 1; i >= 0; i--) {
     const section = sections.value[i]
     const el = document.getElementById(section.id)
-    if (el && scrollPosition >= el.offsetTop - 50) {
-      activeSection.value = section.id
-      break
+    if (el) {
+      const sectionTop = el.getBoundingClientRect().top + winScroll
+      if (scrollPosition >= sectionTop - 60) {
+        activeSection.value = section.id
+        break
+      }
     }
   }
 }
@@ -71,7 +74,7 @@ onBeforeUnmount(() => {
 
 <template>
   <aside
-    class="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-center gap-3 select-none transition-all duration-500 pointer-events-auto"
+    class="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-40 hidden min-[1420px]:flex flex-col items-center gap-3 select-none transition-all duration-500 pointer-events-auto"
     :class="[isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none']"
     aria-label="Page Navigation & Scroll Tracker"
   >

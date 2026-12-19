@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 
+const ambientRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const isPaused = ref(false)
 let animationFrameId: number | null = null
@@ -184,6 +185,25 @@ const initCanvas = () => {
 
 let cleanup: (() => void) | undefined
 
+useGsapSection(ambientRef, ({ gsap, mm }) => {
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: document.documentElement,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 1.2
+      }
+    })
+
+    tl.to('.orb-parallax-1', { yPercent: -18, xPercent: 8, ease: 'none' }, 0)
+      .to('.orb-parallax-2', { yPercent: 22, xPercent: -10, ease: 'none' }, 0)
+      .to('.orb-parallax-3', { yPercent: -16, xPercent: 12, ease: 'none' }, 0)
+      .to('.orb-parallax-4', { yPercent: 18, xPercent: -8, ease: 'none' }, 0)
+      .to('.bg-grid-pattern', { y: -48, ease: 'none' }, 0)
+  })
+})
+
 onMounted(() => {
   cleanup = initCanvas()
 })
@@ -194,12 +214,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden" :class="{ 'ambient-paused': isPaused }" aria-hidden="true">
-    <!-- Ambient Gradient Glowing Orbs -->
-    <div class="ambient-orb orb-1"></div>
-    <div class="ambient-orb orb-2"></div>
-    <div class="ambient-orb orb-3"></div>
-    <div class="ambient-orb orb-4"></div>
+  <div ref="ambientRef" class="fixed inset-0 pointer-events-none z-0 overflow-hidden" :class="{ 'ambient-paused': isPaused }" aria-hidden="true">
+    <!-- Ambient Gradient Glowing Orbs (Separate parallax wrappers avoid CSS keyframe conflicts) -->
+    <div class="orb-parallax-1 absolute inset-0 will-change-transform">
+      <div class="ambient-orb orb-1"></div>
+    </div>
+    <div class="orb-parallax-2 absolute inset-0 will-change-transform">
+      <div class="ambient-orb orb-2"></div>
+    </div>
+    <div class="orb-parallax-3 absolute inset-0 will-change-transform">
+      <div class="ambient-orb orb-3"></div>
+    </div>
+    <div class="orb-parallax-4 absolute inset-0 will-change-transform">
+      <div class="ambient-orb orb-4"></div>
+    </div>
 
     <!-- Particle Canvas -->
     <canvas ref="canvasRef" class="ambient-particles absolute inset-0 w-full h-full"></canvas>
@@ -208,7 +236,7 @@ onBeforeUnmount(() => {
     <div class="absolute inset-0 noise-overlay opacity-[0.12]"></div>
 
     <!-- Grid Matrix Lines -->
-    <div class="absolute inset-0 bg-grid-pattern opacity-[0.08]"></div>
+    <div class="absolute -inset-y-16 inset-x-0 bg-grid-pattern opacity-[0.08] will-change-transform"></div>
   </div>
 </template>
 
