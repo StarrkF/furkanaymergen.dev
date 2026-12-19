@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ pageTransition: false })
+definePageMeta({ pageTransition: false, key: 'home' })
 </script>
 
 <template>

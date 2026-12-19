@@ -197,9 +197,8 @@
         "summary": "A selection of personal and web-based projects I have built.",
         "categories": {
             "all": "All",
-            "fullstack": "Fullstack",
-            "frontend": "Frontend & UI",
-            "backend": "Backend & API"
+            "fullstack": "Fullstack Web",
+            "desktop": "Desktop"
         },
         "tech_stack_label": "Tech Stack",
         "proprietary": "Closed Source",
@@ -214,53 +213,35 @@
         },
         "items": [
             {
-                "title": "Teknoptik",
-                "summary": "Product catalog and corporate web platform built with Laravel, Blade templates, and AJAX.",
-                "image": "/images/project-default.svg",
-                "source_code": "https://github.com/StarrkF/teknoptik.com",
-                "link": "https://teknoptik.com/"
-            },
-            {
-                "title": "Personal Portfolio Website",
-                "summary": "Multilingual personal portfolio site built with Nuxt 3, Vue 3, and Tailwind CSS.",
-                "image": "/images/project-default.svg",
-                "source_code": "https://github.com/StarrkF/furkanaymergen.dev",
-                "link": "https://furkanaymergen.dev/"
-            },
-            {
-                "title": "Başkent Vizyon Law Firm",
-                "summary": "Corporate website with a custom content management panel built using Laravel and Vue.js.",
-                "image": "/images/project-default.svg",
+                "title": "EasyOps",
+                "summary": "Modern cross-platform desktop app for managing Linux VPS servers from Windows and macOS in a single window. Unifies SSH terminal, Docker, Nginx, databases, file management, and live resource metrics—backed by OS keychain storage, TOFU host key verification, and SSH-tunneled database access.",
+                "image": "/images/projects/easyops.jpg",
+                "category": "desktop",
+                "category_label": "Desktop App",
+                "tech_stack": ["Electron", "Nuxt", "TypeScript", "Tailwind", "Node.js", "SSH2"],
+                "cta_label": "Download Release",
                 "source_code": "#",
-                "link": "https://baskentvizyonhukuk.com/"
+                "link": "https://github.com/StarrkF/EasyOps-Releases"
             },
             {
-                "title": "Todo App",
-                "summary": "Task management web app built with Vue 3, Tailwind CSS, and GitHub Actions CI/CD.",
-                "image": "/images/project-default.svg",
-                "source_code": "https://github.com/StarrkF/todo-vue-tailwind",
-                "link": "https://starrkf.github.io/todo-vue-tailwind"
-            },
-            {
-                "title": "Dynamic Personal Library",
-                "summary": "Fullstack book tracking app with dynamic filtering and statistics charts powered by Laravel REST API, Vue.js, and GitHub Actions.",
-                "image": "/images/project-default.svg",
-                "source_code": "https://github.com/StarrkF/dynamic-library",
-                "link": "https://lib.furkanaymergen.dev/"
-            },
-            {
-                "title": "LizardApp",
-                "summary": "Backend platform for a language learning app featuring a Laravel REST API, Swagger documentation, and a role-based admin panel.",
-                "image": "/images/project-default.svg",
+                "title": "Law Firm Portfolio & Platform",
+                "summary": "Corporate law firm portfolio and management platform featuring an admin panel, automated web scrapers and scheduled jobs for legal calculations, and end-to-end CI/CD deployment pipelines.",
+                "image": "/images/projects/law-portfolio.jpg",
+                "category": "fullstack",
+                "category_label": "Fullstack Web",
+                "tech_stack": ["Nuxt", "Spring Boot", "PostgreSQL", "Tailwind", "Docker"],
                 "source_code": "#",
-                "link": "#"
+                "link": "https://arzusemaaymergen.av.tr/"
             },
             {
-                "title": "Adventurer Pixel 2D",
-                "summary": "2D platform game built with Unity and C# as a university graduation project.",
-                "image": "/images/project-default.svg",
-                "source_code": "https://github.com/StarrkF/Adventurer-Pixel-2D-Graduation-Project",
-                "link": "#"
+                "title": "Finora",
+                "summary": "Personal finance application for tracking currency and gold savings, debts, and monthly cash flow in one place. Features a clean interface for quick entries, Excel/CSV statement imports, and live exchange rates to view real-time portfolio and debt values in TRY.",
+                "image": "/images/projects/finora.jpg",
+                "category": "fullstack",
+                "category_label": "Fullstack Web",
+                "tech_stack": ["Nuxt", "Spring Boot", "MySQL", "Tailwind", "Docker"],
+                "source_code": "#",
+                "link": "https://finora.furkanaymergen.dev/"
             }
         ]
     },

@@ -26,16 +26,16 @@ const text = (p: any) => `${p?.title || ''} ${p?.summary || ''}`.toLowerCase()
 const has = (s: string, ...words: string[]) => words.some(w => s.includes(w))
 
 const isCategory = (project: any, category: string) => {
-  const s = text(project)
   if (category === 'all') return true
-  if (category === 'fullstack') return has(s, 'fullstack', 'laravel', 'nuxt', 'vue')
-  if (category === 'frontend') return has(s, 'vue', 'nuxt', 'tailwind', 'ui', 'pixel')
-  if (category === 'backend') return has(s, 'laravel', 'spring', 'java', 'docker', 'api', 'kütüphane', 'library')
+  if (project?.category) return project.category === category
+  const s = text(project)
+  if (category === 'fullstack') return has(s, 'fullstack', 'laravel', 'nuxt', 'vue', 'spring')
+  if (category === 'desktop') return has(s, 'electron', 'masaüstü', 'desktop')
   return true
 }
 
 const categories = computed(() =>
-  ['all', 'fullstack', 'frontend', 'backend'].map(id => ({
+  ['all', 'fullstack', 'desktop'].map(id => ({
     id,
     label: t(`project.categories.${id}`),
     count: projects.value.filter(p => isCategory(p, id)).length
@@ -43,7 +43,9 @@ const categories = computed(() =>
 )
 
 const getProjectCategoryLabel = (project: any) => {
+  if (project?.category_label) return project.category_label
   const s = text(project)
+  if (has(s, 'electron', 'masaüstü', 'desktop')) return 'Desktop App'
   if (s.includes('fullstack') || (s.includes('laravel') && has(s, 'vue', 'nuxt'))) return 'Fullstack System'
   if (has(s, 'vue', 'nuxt', 'tailwind', 'pixel')) return 'Frontend & UI'
   if (has(s, 'laravel', 'spring', 'api', 'docker')) return 'Backend & API'
@@ -64,6 +66,9 @@ const getProjectImage = (project: any): string => {
 }
 
 const getTechStack = (project: any): string[] => {
+  if (Array.isArray(project?.tech_stack) && project.tech_stack.length > 0) {
+    return project.tech_stack
+  }
   const s = text(project)
   const badges: string[] = []
   if (s.includes('laravel')) badges.push('Laravel')
@@ -496,7 +501,7 @@ useGsapSection(
                   :href="project.link"
                   target="_blank"
                   rel="noopener noreferrer"
-                  :label="$t('project.button.preview')"
+                  :label="project.cta_label || $t('project.button.preview')"
                   class="button-glass--compact flex-1 font-heading font-semibold text-xs flex items-center cursor-pointer"
                 />
               </div>
