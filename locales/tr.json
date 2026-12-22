@@ -63,47 +63,42 @@
         "badge": "// 01. HAKKIMDA",
         "title": "Hakkımda",
         "subtitle": "Kariyer yolculuğum, teknik odak alanlarım ve yazılım geliştirme yaklaşımım.",
-        "hud_role": "SOFTWARE ENGINEER",
-        "badge_role": "Backend & AI",
-        "badge_exp": "5+ Yıl Deneyim",
-        "edu_label": "Eğitim",
-        "edu_val": "Selçuk Üni. Bilgisayar Müh.",
-        "focus_label": "Odak Alanı",
-        "focus_val": "Backend, Kurumsal & AI",
-        "story_tag": "Kariyer Özeti",
-        "story_role": "Software Engineer",
-        "story_period": "2021 — Günümüz",
-        "skills_title": "Temel Çalışma Alanları",
-        "metrics": {
-            "arch_title": "Backend",
-            "arch_val": "Java & Spring Boot",
-            "perf_title": "Performans",
-            "perf_val": "Redis & Asenkron",
-            "ux_title": "Güncel Odak",
-            "ux_val": "Yerel LLM & AI"
-        },
-        "text": "<p>2021 yılında Selçuk Üniversitesi Bilgisayar Mühendisliği bölümünden mezun oldum. Yazılım kariyerime PHP ve Laravel ile başladım; JavaScript, HTML, CSS, Vue.js ve Nuxt kullanarak full-stack geliştirme deneyimi kazandım. Bu dönemde aylık 1 milyondan fazla ziyaret alan haber platformlarının geliştirilmesinde görev aldım.</p><p>Son 3,5 yıldır BTK'da kurumsal yazılım geliştirme süreçlerinde çalışıyorum. Ağırlıklı olarak Java, Spring Boot ve Vaadin ile backend sistemleri ve kurumsal uygulamalar geliştiriyorum. REST API tasarımı, performans optimizasyonu, Redis ve asenkron işlem yapılarının yanı sıra Leaflet ve GeoServer ile GIS çözümleri, Apache ECharts ile özel veri görselleştirme bileşenleri ve Linux, Nginx, Docker, GitHub Actions tabanlı CI/CD süreçleri üzerinde çalışıyorum. Kişisel projelerimde ise Vue.js, Nuxt ve Tailwind CSS kullanmaya devam ediyorum.</p><p>Yakın zamanda BTK bünyesindeki Yapay Zekâ Koordinatörlüğüne geçtim. Burada yerel LLM modelleri, yapay zekâ destekli yazılım geliştirme süreçleri ve yapay zekânın kurumsal sistemlere entegrasyonu üzerine çalışmalarımı derinleştiriyorum.</p>",
-        "highlights": [
-            {
-                "icon": "layers",
-                "title": "Backend & Kurumsal Sistemler",
-                "desc": "Java, Spring Boot ve Vaadin ile kurumsal uygulamalar, REST API tasarımı, performans optimizasyonu, Redis ve asenkron işlem yapıları.",
-                "tag": "Backend"
+        "journey": {
+            "title": "Kariyer rotam",
+            "more": "Projeleri incele",
+            "web": {
+                "title": "Web geliştirme",
+                "text": "Ayda bir milyondan fazla ziyaret alan haber platformlarında Laravel ve Vue ile çalıştım. Haber sayfalarının yoğun saatlerde de hızlı açılması için sık istenen içerikleri Redis’te önbelleğe aldım."
             },
-            {
-                "icon": "globe",
-                "title": "GIS & Veri Görselleştirme",
-                "desc": "Leaflet ve GeoServer tabanlı coğrafi bilgi sistemleri ile Apache ECharts kullanarak ihtiyaca özel grafik ve görselleştirme bileşenleri.",
-                "tag": "GIS & Veri"
+            "systems": {
+                "title": "Kurumsal sistemler",
+                "text": "BTK’da Java ve Spring Boot ile REST servisleri, Vaadin ile bu servisleri kullanan ekranlar geliştirdim. Coğrafi verileri de GeoServer üzerinden yayınlayıp Leaflet ile etkileşimli haritalara taşıdım."
             },
-            {
-                "icon": "workflow",
-                "title": "Yerel LLM & Kurumsal AI",
-                "desc": "Yerel dil modelleri, yapay zekâ destekli yazılım geliştirme pratikleri ve yapay zekâ yeteneklerinin kurumsal sistemlere entegrasyonu.",
-                "tag": "Yapay Zekâ"
+            "ai": {
+                "title": "Yerel yapay zekâ",
+                "text": "Kurum içinde çalışan dil modellerini mevcut uygulamalara nasıl bağlayabileceğimizi araştırıyorum. Bir yandan da bu modellerin kod yazarken ve mevcut kodu anlamaya çalışırken nerelerde işe yaradığını inceliyorum."
             }
-        ],
-        "learn_more": "Detayları İncele"
+        },
+        "employment": "Şu an BTK’da çalışıyorum",
+        "department": "Yapay Zekâ Koordinatörlüğü",
+        "story_role": "Bilgisayar Mühendisi",
+        "story_period": "2021 — Günümüz",
+        "headline": "Veriyi işleyen servislerden kullanıcıların gördüğü ekranlara",
+        "text": "2021’de Selçuk Üniversitesi Bilgisayar Mühendisliği Bölümünden mezun oldum. İlk işimde PHP ve Laravel ile yazdığım servislerin arayüzlerini de kendim geliştiriyordum. O zamandan beri en sevdiğim işlerden biri, bir kullanıcının ekranda yaptığı tek bir işlemi veritabanına kadar takip etmek. Bazen bir ekranı hızlandırmanın yolu, servisin döndürdüğü veriyi sadeleştirmekten geçiyor.",
+        "examples": {
+            "layers": {
+                "title": "Servis performansı",
+                "text": "Bir servis yavaşladığında önce hangi sorguların tekrarlandığına bakıyorum. Sık okunan verileri Redis’te tutuyor, kullanıcının sonucunu hemen görmesi gerekmeyen işleri arka planda çalıştırıyorum."
+            },
+            "globe": {
+                "title": "Veri görselleştirme",
+                "text": "Bir değerin nerede yoğunlaştığını göstermek için etkileşimli haritalar hazırlıyorum. Bölgeler arasındaki farkları ya da zaman içindeki değişimi göstermek istediğimde ise Apache ECharts ile grafikler tasarlıyorum."
+            },
+            "code": {
+                "title": "Kişisel projeler",
+                "text": "Kendi projelerimde Vue, Nuxt ve Tailwind CSS ile yeni arayüz fikirlerini deniyorum. Özellikle küçük ekranlarda içeriğin nasıl yerleştiği ve animasyonların etkileşimi nasıl yönlendirdiği ilgimi çekiyor."
+            }
+        }
     },
     "experience": {
         "badge": "// 02. KARİYER & EĞİTİM",

@@ -63,47 +63,42 @@
         "badge": "// 01. ABOUT ME",
         "title": "About",
         "subtitle": "My engineering background, technical focus areas, and approach to building software.",
-        "hud_role": "SOFTWARE ENGINEER",
-        "badge_role": "Backend & AI",
-        "badge_exp": "5+ Years Experience",
-        "edu_label": "Education",
-        "edu_val": "Selçuk Univ. Computer Eng.",
-        "focus_label": "Focus",
-        "focus_val": "Backend, Enterprise & AI",
-        "story_tag": "Background",
-        "story_role": "Software Engineer",
-        "story_period": "2021 — Present",
-        "skills_title": "Core Focus Areas",
-        "metrics": {
-            "arch_title": "Backend",
-            "arch_val": "Java & Spring Boot",
-            "perf_title": "Performance",
-            "perf_val": "Redis & Async",
-            "ux_title": "Current Focus",
-            "ux_val": "Local LLMs & AI"
-        },
-        "text": "<p>I graduated in Computer Engineering from Selçuk University in 2021. I started my career working with PHP and Laravel, and gained full-stack experience with JavaScript, HTML, CSS, Vue.js, and Nuxt. During that time, I worked on news platforms serving over 1 million monthly visits.</p><p>For the past 3.5 years, I have been working at BTK, developing enterprise applications primarily with Java, Spring Boot, and Vaadin. My work covers REST API design, backend architecture, performance optimization, Redis, and asynchronous processing, alongside GIS solutions with Leaflet and GeoServer, custom data visualizations using Apache ECharts, and Linux, Nginx, Docker, and GitHub Actions CI/CD workflows. For personal projects, I continue to build with Vue.js, Nuxt, and Tailwind CSS.</p><p>Recently, I moved to the AI Coordination Office at BTK, where I am expanding my work on local LLM models, AI-assisted software development, and integrating AI into enterprise systems.</p>",
-        "highlights": [
-            {
-                "icon": "layers",
-                "title": "Backend & Enterprise Systems",
-                "desc": "Enterprise applications with Java, Spring Boot, and Vaadin, focusing on REST API design, performance optimization, Redis, and asynchronous processing.",
-                "tag": "Backend"
+        "journey": {
+            "title": "My career path",
+            "more": "View projects",
+            "web": {
+                "title": "Web development",
+                "text": "I worked with Laravel and Vue on news platforms that received over a million visits a month. To keep articles loading quickly during traffic spikes, I cached frequently requested content in Redis."
             },
-            {
-                "icon": "globe",
-                "title": "GIS & Data Visualization",
-                "desc": "Geospatial systems built with Leaflet and GeoServer, along with custom charts and analytical interfaces using Apache ECharts.",
-                "tag": "GIS & Data"
+            "systems": {
+                "title": "Enterprise systems",
+                "text": "At BTK, I built REST services with Java and Spring Boot and the Vaadin interfaces that use them. I also published geographic data through GeoServer and built interactive maps with Leaflet."
             },
-            {
-                "icon": "workflow",
-                "title": "Local LLMs & Enterprise AI",
-                "desc": "Exploring local language models, AI-assisted software engineering workflows, and practical AI integration for enterprise systems.",
-                "tag": "AI Integration"
+            "ai": {
+                "title": "Local AI",
+                "text": "I’m exploring how to connect language models running on our own infrastructure to existing applications. I’m also looking at where these models help developers write new code and understand existing code."
             }
-        ],
-        "learn_more": "Learn More"
+        },
+        "employment": "I currently work at BTK",
+        "department": "AI Coordination Office",
+        "story_role": "Computer Engineer",
+        "story_period": "2021 — Present",
+        "headline": "From the services that process data to the screens people use",
+        "text": "I graduated from Selçuk University in 2021 with a degree in Computer Engineering. In my first role, I built the interfaces for the services I wrote in PHP and Laravel. Ever since, I’ve enjoyed tracing a single user action from the screen all the way to the database. Sometimes the best way to speed up a page is to simplify the data a service sends back.",
+        "examples": {
+            "layers": {
+                "title": "Service performance",
+                "text": "When a service slows down, I start by looking for repeated queries. I cache frequently read data in Redis and move work to background jobs when users don’t need the result right away."
+            },
+            "globe": {
+                "title": "Data visualization",
+                "text": "I build interactive maps to show where values cluster. When people need to compare regions or see how a figure has changed over time, I design charts with Apache ECharts."
+            },
+            "code": {
+                "title": "Personal projects",
+                "text": "I use Vue, Nuxt, and Tailwind CSS to try out interface ideas in my own projects. I’m especially interested in how layouts adapt to small screens and how motion can guide people through an interaction."
+            }
+        }
     },
     "experience": {
         "badge": "// 02. CAREER & PATH",

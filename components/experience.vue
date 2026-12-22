@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed } from 'vue'
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 const { t, tm } = useI18n()
 const sectionRef = ref<HTMLElement | null>(null)
@@ -39,7 +38,6 @@ const onTimelineLeave = (el: Element, done: () => void) => {
 const onTimelineEnter = (el: Element, done: () => void) => {
   if (!import.meta.client || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     done()
-    nextTick(() => ScrollTrigger.refresh())
     return
   }
   gsap.fromTo(
@@ -50,10 +48,7 @@ const onTimelineEnter = (el: Element, done: () => void) => {
       x: 0,
       duration: 0.35,
       ease: 'power3.out',
-      onComplete: () => {
-        done()
-        requestAnimationFrame(() => ScrollTrigger.refresh())
-      }
+      onComplete: done
     }
   )
 }
@@ -69,7 +64,7 @@ useGsapSection(sectionRef, ({ gsap: g, mm }) => {
         scrollTrigger: {
           trigger: tabsBarRef.value,
           start: 'top 88%',
-          toggleActions: 'play none none none'
+          once: true
         }
       })
     }

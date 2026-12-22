@@ -157,9 +157,9 @@ useGsapSection(
 
           if (getDistance() > 24) {
             viewport.classList.add('projects-viewport--pinned')
-            if (progressBarRef.value) {
-              g.set(progressBarRef.value, { scaleX: 0.06, transformOrigin: 'left center' })
-            }
+            viewport.scrollLeft = 0
+            const setProgress = progressBarRef.value ? g.quickSetter(progressBarRef.value, 'scaleX') : null
+            setProgress?.(0.06)
 
             const horizontalTween = g.to(track, {
               x: () => -getDistance(),
@@ -172,14 +172,12 @@ useGsapSection(
                 anticipatePin: 1,
                 start: 'top top',
                 end: () => `+=${Math.round(getDistance() * 1.05)}`,
-                scrub: 0.65,
+                scrub: 0.35,
                 invalidateOnRefresh: true,
                 onUpdate: (self) => {
                   const maxIdx = Math.max(0, cards.length - 1)
                   activeIndex.value = Math.round(self.progress * maxIdx)
-                  if (progressBarRef.value) {
-                    g.set(progressBarRef.value, { scaleX: Math.max(0.06, self.progress) })
-                  }
+                  setProgress?.(Math.max(0.06, self.progress))
                 }
               }
             })
@@ -402,7 +400,7 @@ useGsapSection(
                 decoding="async"
                 width="1200"
                 height="750"
-                class="project-card__img w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                class="project-card__img w-full h-full object-cover transition-[scale] duration-700 ease-out group-hover:scale-[1.04]"
               />
 
               <!-- Subtle Gradient Scrim -->

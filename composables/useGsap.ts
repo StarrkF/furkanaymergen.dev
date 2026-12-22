@@ -15,6 +15,15 @@ export interface GsapSectionApi {
 
 let pluginsRegistered = false
 let fontsRefreshScheduled = false
+let refreshFrame: number | null = null
+
+function scheduleScrollRefresh() {
+  if (!import.meta.client || refreshFrame !== null) return
+  refreshFrame = requestAnimationFrame(() => {
+    refreshFrame = null
+    ScrollTrigger.refresh()
+  })
+}
 
 export function ensureGsapRegistered() {
   if (!import.meta.client) return
@@ -25,9 +34,7 @@ export function ensureGsapRegistered() {
   }
   if (!fontsRefreshScheduled && typeof document !== 'undefined' && document.fonts?.ready) {
     fontsRefreshScheduled = true
-    document.fonts.ready.then(() => {
-      requestAnimationFrame(() => ScrollTrigger.refresh())
-    })
+    document.fonts.ready.then(scheduleScrollRefresh)
   }
 }
 
@@ -63,6 +70,7 @@ export function useGsapSection(
     if (typeof result === 'function') {
       extraCleanup = result
     }
+    scheduleScrollRefresh()
   }
 
   const rebuild = async () => {
@@ -72,19 +80,11 @@ export function useGsapSection(
     await nextTick()
     if (!mounted || currentToken !== rebuildToken || !rootRef.value) return
     init()
-    requestAnimationFrame(() => {
-      if (mounted && currentToken === rebuildToken) {
-        ScrollTrigger.refresh()
-      }
-    })
   }
 
   onMounted(() => {
     mounted = true
     init()
-    requestAnimationFrame(() => {
-      if (mounted) ScrollTrigger.refresh()
-    })
   })
 
   watch([locale, ...watchSources], () => {
@@ -133,13 +133,8 @@ export function createMagneticEffect(
     }
 
     const onLeave = () => {
-      gsap.to(el, {
-        x: 0,
-        y: 0,
-        duration: 0.7,
-        ease: 'elastic.out(1, 0.4)',
-        overwrite: 'auto'
-      })
+      xTo(0)
+      yTo(0)
     }
 
     el.addEventListener('pointermove', onMove, { passive: true })

@@ -6,6 +6,7 @@ const props = withDefaults(
     badge?: string
     subtitle?: string
     animated?: boolean
+    compact?: boolean
   }>(),
   {
     animated: true
@@ -28,8 +29,8 @@ useGsapSection(rootRef, ({ gsap, SplitText, mm, root }) => {
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: root,
-        start: 'top 85%',
-        toggleActions: 'play none none none'
+        start: 'top 88%',
+        once: true
       }
     })
 
@@ -96,7 +97,7 @@ useGsapSection(rootRef, ({ gsap, SplitText, mm, root }) => {
 </script>
 
 <template>
-  <div ref="rootRef" class="flex flex-col items-center justify-center text-center pt-20 pb-10 md:pt-28 md:pb-14 px-4">
+  <div ref="rootRef" class="flex flex-col items-center justify-center text-center pb-10 md:pb-14 px-4" :class="compact ? 'pt-16 md:pt-20' : 'pt-20 md:pt-28'">
     <div v-if="badge" class="st-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-base-200 border border-base-content/10 text-base-content/70 text-xs sm:text-sm font-mono tracking-widest uppercase mb-4 shadow-sm">
       <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
       <span>{{ badge }}</span>

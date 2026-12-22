@@ -205,7 +205,7 @@ useGsapSection(
           scrollTrigger: {
             trigger: root,
             start: 'top 84%',
-            toggleActions: 'play none none none'
+            once: true
           }
         })
 

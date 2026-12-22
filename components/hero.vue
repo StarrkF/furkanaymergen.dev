@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="heroRef" id="home" :class="{ 'motion-paused': !isActive }" class="relative min-h-screen pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-12 flex flex-col justify-center items-center overflow-x-clip">
+  <section ref="heroRef" id="home" :class="{ 'motion-paused': !isActive }" class="relative pt-28 sm:pt-36 pb-4 sm:pb-6 px-4 sm:px-6 lg:px-12 flex flex-col items-center overflow-x-clip">
     <!-- Main Content Container -->
     <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center z-10">
 
