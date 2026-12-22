@@ -212,10 +212,21 @@
             "preview": "Canlı Önizleme"
         },
         "items": [
-             {
+            {
+                "title": "EasyReq",
+                "summary": "Modern geliştirme süreçleri için tasarlanmış, hızlı, hafif ve güvenlik odaklı bir masaüstü API istemcisidir. REST, GraphQL, SOAP, WebSocket ve gerçek zamanlı SSE akışlarını tek bir çalışma alanında bir araya getirir. Hassas kimlik bilgilerini düz metin olarak saklamak yerine işletim sisteminin yerel güvenli kasasında (Keychain / Credential Manager) korur. WSDL/OpenAPI/Postman koleksiyonlarını içe aktarma, yerleşik gizli bilgi sızıntısı tarayıcısı, sandbox gerektirmeyen assertion testleri, yanıt karşılaştırma (Diff), karşılıklı TLS (mTLS) desteği ve p50/p95/p99 gecikme metrikleriyle performans ölçümü gibi özellikler sunar.",
+                "image": "/images/projects/easyreq.webp",
+                "category": "desktop",
+                "category_label": "Masaüstü Uygulaması",
+                "tech_stack": ["Tauri", "Rust", "Nuxt", "TypeScript", "Tailwind", "CodeMirror"],
+                "cta_label": "Sürümü İndir",
+                "source_code": "#",
+                "link": "https://github.com/StarrkF/EasyReq-Releases"
+            },
+            {
                 "title": "EasyOps",
                 "summary": "Linux VPS sunucularınızı Windows ve macOS'tan tek pencerede yönetmenizi sağlayan modern masaüstü uygulaması. SSH terminal, Docker, Nginx, veritabanı, dosya yönetimi ve canlı kaynak grafiklerini bir araya getirir; kimlik bilgilerini OS kasasında (Credential Manager / Keychain) saklayarak TOFU host key doğrulaması ve SSH tünelli erişimle güvenli kullanım sunar.",
-                "image": "/images/projects/easyops.jpg",
+                "image": "/images/projects/easyops.webp",
                 "category": "desktop",
                 "category_label": "Masaüstü Uygulaması",
                 "tech_stack": ["Electron", "Nuxt", "TypeScript", "Tailwind", "Node.js", "SSH2"],
@@ -226,7 +237,7 @@
             {
                 "title": "Avukatlık Portfolyo Sitesi",
                 "summary": "Yönetim paneli, hukuki hesaplamalar için web scraper ve zamanlanmış görevler (scheduled jobs) ile geliştirilmiş; dağıtım süreçleri uçtan uca CI/CD ile otomatikleştirilmiş kurumsal avukatlık ve portfolyo platformu.",
-                "image": "/images/projects/law-portfolio.jpg",
+                "image": "/images/projects/law-portfolio.webp",
                 "category": "fullstack",
                 "category_label": "Fullstack Web",
                 "tech_stack": ["Nuxt", "Spring Boot", "PostgreSQL", "Tailwind", "Docker"],
@@ -236,7 +247,7 @@
             {
                 "title": "Finora",
                 "summary": "Döviz ve altın birikimlerinizi, borçlarınızı ve aylık gelir-gider akışınızı tek yerden yönetmenizi sağlayan kişisel finans uygulaması. Sade arayüzüyle saniyeler içinde kayıt ekleyebilir, ekstrelerinizi Excel/CSV ile aktarabilir ve anlık canlı kur verileriyle portföyünüzün gerçek TL karşılığını her an net biçimde takip edebilirsiniz.",
-                "image": "/images/projects/finora.jpg",
+                "image": "/images/projects/finora.webp",
                 "category": "fullstack",
                 "category_label": "Fullstack Web",
                 "tech_stack": ["Nuxt", "Spring Boot", "MySQL", "Tailwind", "Docker"],

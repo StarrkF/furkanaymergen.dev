@@ -213,6 +213,17 @@
         },
         "items": [
             {
+                "title": "EasyReq",
+                "summary": "A fast, lightweight, and security-focused desktop API client designed for modern development workflows. Brings REST, GraphQL, SOAP, WebSocket, and real-time SSE streaming together in a unified workspace. Keeps sensitive credentials protected in the native OS keychain instead of storing them in plaintext. Features include WSDL/OpenAPI/Postman collection imports, built-in secret leak detection, sandbox-free assertion testing, response comparison (Diff), mutual TLS (mTLS) support, and performance benchmarking with p50/p95/p99 latency metrics.",
+                "image": "/images/projects/easyreq.webp",
+                "category": "desktop",
+                "category_label": "Desktop App",
+                "tech_stack": ["Tauri", "Rust", "Nuxt", "TypeScript", "Tailwind", "CodeMirror"],
+                "cta_label": "Download Release",
+                "source_code": "#",
+                "link": "https://github.com/StarrkF/EasyReq-Releases"
+            },
+            {
                 "title": "EasyOps",
                 "summary": "Modern cross-platform desktop app for managing Linux VPS servers from Windows and macOS in a single window. Unifies SSH terminal, Docker, Nginx, databases, file management, and live resource metrics—backed by OS keychain storage, TOFU host key verification, and SSH-tunneled database access.",
                 "image": "/images/projects/easyops.jpg",
