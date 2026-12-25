@@ -221,7 +221,7 @@
             {
                 "title": "EasyOps",
                 "summary": "Modern cross-platform desktop app for managing Linux VPS servers from Windows and macOS in a single window. Unifies SSH terminal, Docker, Nginx, databases, file management, and live resource metrics—backed by OS keychain storage, TOFU host key verification, and SSH-tunneled database access.",
-                "image": "/images/projects/easyops.jpg",
+                "image": "/images/projects/easyops.webp",
                 "category": "desktop",
                 "category_label": "Desktop App",
                 "tech_stack": ["Electron", "Nuxt", "TypeScript", "Tailwind", "Node.js", "SSH2"],
@@ -232,7 +232,7 @@
             {
                 "title": "Law Firm Portfolio & Platform",
                 "summary": "Corporate law firm portfolio and management platform featuring an admin panel, automated web scrapers and scheduled jobs for legal calculations, and end-to-end CI/CD deployment pipelines.",
-                "image": "/images/projects/law-portfolio.jpg",
+                "image": "/images/projects/law-portfolio.webp",
                 "category": "fullstack",
                 "category_label": "Fullstack Web",
                 "tech_stack": ["Nuxt", "Spring Boot", "PostgreSQL", "Tailwind", "Docker"],
@@ -242,7 +242,7 @@
             {
                 "title": "Finora",
                 "summary": "Personal finance application for tracking currency and gold savings, debts, and monthly cash flow in one place. Features a clean interface for quick entries, Excel/CSV statement imports, and live exchange rates to view real-time portfolio and debt values in TRY.",
-                "image": "/images/projects/finora.jpg",
+                "image": "/images/projects/finora.webp",
                 "category": "fullstack",
                 "category_label": "Fullstack Web",
                 "tech_stack": ["Nuxt", "Spring Boot", "MySQL", "Tailwind", "Docker"],

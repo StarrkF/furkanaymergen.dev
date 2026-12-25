@@ -12,6 +12,10 @@ export function useSwiperNav() {
     },
     onSwiper: (instance: any) => { swiper.value = instance },
     onSlideChange: (instance: any) => { activeIndex.value = instance.realIndex || 0 },
+    slideTo: (index: number) => {
+      activeIndex.value = index
+      swiper.value?.slideTo(index)
+    },
     prev: () => swiper.value?.slidePrev(),
     next: () => swiper.value?.slideNext()
   }

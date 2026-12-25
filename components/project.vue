@@ -1,21 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 
-const DEFAULT_PROJECT_IMAGE = '/images/project-default.svg'
-
-const { tm, t } = useI18n()
-const sectionRef = ref<HTMLElement | null>(null)
-const pinStageRef = ref<HTMLElement | null>(null)
-const viewportRef = ref<HTMLElement | null>(null)
-const trackRef = ref<HTMLElement | null>(null)
-const progressBarRef = ref<HTMLElement | null>(null)
-
+const { tm, t, locale } = useI18n()
 const activeFilter = ref('all')
 const activeIndex = ref(0)
-
-let activePinTrigger: ScrollTrigger | null = null
+const modalOpen = ref(false)
 
 const projects = computed(() => {
   const p = tm('project.items')
@@ -29,8 +18,8 @@ const isCategory = (project: any, category: string) => {
   if (category === 'all') return true
   if (project?.category) return project.category === category
   const s = text(project)
-  if (category === 'fullstack') return has(s, 'fullstack', 'laravel', 'nuxt', 'vue', 'spring')
-  if (category === 'desktop') return has(s, 'electron', 'masaüstü', 'desktop')
+  if (category === 'fullstack') return has(s, 'fullstack', 'laravel', 'nuxt', 'vue')
+  if (category === 'desktop') return has(s, 'tauri', 'electron', 'rust', 'desktop', 'masaüstü')
   return true
 }
 
@@ -45,10 +34,8 @@ const categories = computed(() =>
 const getProjectCategoryLabel = (project: any) => {
   if (project?.category_label) return project.category_label
   const s = text(project)
-  if (has(s, 'electron', 'masaüstü', 'desktop')) return 'Desktop App'
   if (s.includes('fullstack') || (s.includes('laravel') && has(s, 'vue', 'nuxt'))) return 'Fullstack System'
-  if (has(s, 'vue', 'nuxt', 'tailwind', 'pixel')) return 'Frontend & UI'
-  if (has(s, 'laravel', 'spring', 'api', 'docker')) return 'Backend & API'
+  if (has(s, 'tauri', 'electron', 'rust')) return 'Desktop App'
   return 'Web Application'
 }
 
@@ -57,16 +44,20 @@ const filteredProjects = computed(() => {
   return projects.value.filter(p => isCategory(p, activeFilter.value))
 })
 
-const hasValidLink = (url?: string) => Boolean(url && !url.includes('#'))
+const stageItems = computed(() =>
+  filteredProjects.value.map((p: any) => ({
+    title: p?.title || '',
+    image: p?.image || '',
+    categoryLabel: getProjectCategoryLabel(p)
+  }))
+)
 
-const getProjectImage = (project: any): string => {
-  return project?.image && typeof project.image === 'string'
-    ? project.image
-    : DEFAULT_PROJECT_IMAGE
-}
+const activeProject = computed(() => {
+  return filteredProjects.value[activeIndex.value] || filteredProjects.value[0] || null
+})
 
 const getTechStack = (project: any): string[] => {
-  if (Array.isArray(project?.tech_stack) && project.tech_stack.length > 0) {
+  if (Array.isArray(project?.tech_stack) && project.tech_stack.length) {
     return project.tech_stack
   }
   const s = text(project)
@@ -85,235 +76,92 @@ const getTechStack = (project: any): string[] => {
   return badges
 }
 
-const isFeaturedCard = (index: number) => activeFilter.value === 'all' && index === 0
+const formatUrl = (url?: string) => {
+  if (!url) return ''
+  return url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+}
 
-const onCardPointerMove = (event: PointerEvent) => {
-  if (event.pointerType === 'touch') return
-  const card = event.currentTarget as HTMLElement | null
-  if (!card) return
-  const rect = card.getBoundingClientRect()
-  card.style.setProperty('--spot-x', `${event.clientX - rect.left}px`)
-  card.style.setProperty('--spot-y', `${event.clientY - rect.top}px`)
+const selectProject = (idx: number) => {
+  const total = filteredProjects.value.length
+  if (!total) return
+  activeIndex.value = ((idx % total) + total) % total
+}
+
+const onStageIndexChange = (idx: number) => {
+  selectProject(idx)
+}
+
+const prevProject = () => {
+  const total = filteredProjects.value.length
+  if (!total) return
+  activeIndex.value = (activeIndex.value - 1 + total) % total
+}
+
+const nextProject = () => {
+  const total = filteredProjects.value.length
+  if (!total) return
+  activeIndex.value = (activeIndex.value + 1) % total
 }
 
 const setFilter = (catId: string) => {
-  if (activeFilter.value === catId) return
   activeFilter.value = catId
   activeIndex.value = 0
-  if (viewportRef.value) {
-    viewportRef.value.scrollLeft = 0
+}
+
+const openModal = () => {
+  modalOpen.value = true
+}
+
+const closeModal = () => {
+  modalOpen.value = false
+}
+
+watch(modalOpen, (open) => {
+  if (!import.meta.client) return
+  document.documentElement.style.overflow = open ? 'hidden' : ''
+})
+
+// Modal keyboard navigation
+const onKeydown = (e: KeyboardEvent) => {
+  if (!modalOpen.value) return
+  if (e.key === 'Escape') closeModal()
+  else if (e.key === 'ArrowRight') nextProject()
+  else if (e.key === 'ArrowLeft') prevProject()
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  if (import.meta.client) {
+    document.documentElement.style.overflow = ''
   }
-}
-
-const goToIndex = (idx: number) => {
-  const maxIdx = Math.max(0, filteredProjects.value.length - 1)
-  const clamped = Math.max(0, Math.min(maxIdx, idx))
-  activeIndex.value = clamped
-
-  if (activePinTrigger) {
-    const progress = maxIdx > 0 ? clamped / maxIdx : 0
-    const targetY = activePinTrigger.start + (activePinTrigger.end - activePinTrigger.start) * progress
-    window.scrollTo({ top: targetY, behavior: 'smooth' })
-    return
-  }
-
-  const viewport = viewportRef.value
-  const track = trackRef.value
-  if (!viewport || !track) return
-  const cards = track.querySelectorAll<HTMLElement>('.project-card')
-  const targetCard = cards[clamped]
-  if (!targetCard) return
-  viewport.scrollTo({ left: Math.max(0, targetCard.offsetLeft - 16), behavior: 'smooth' })
-}
-
-const goPrev = () => {
-  if (activeIndex.value > 0) goToIndex(activeIndex.value - 1)
-}
-
-const goNext = () => {
-  if (activeIndex.value < filteredProjects.value.length - 1) goToIndex(activeIndex.value + 1)
-}
-
-useGsapSection(
-  sectionRef,
-  ({ gsap: g, mm }) => {
-    mm.add(
-      {
-        desktopHorizontal: '(min-width: 1024px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)',
-        fallbackHorizontal: '(max-width: 1023px), (max-height: 679px), (prefers-reduced-motion: reduce)'
-      },
-      (context) => {
-        const { desktopHorizontal, fallbackHorizontal } = context.conditions || {}
-        const pinStage = pinStageRef.value
-        const viewport = viewportRef.value
-        const track = trackRef.value
-        if (!pinStage || !viewport || !track) return
-
-        const cards = Array.from(track.querySelectorAll<HTMLElement>('.project-card'))
-        if (!cards.length) return
-
-        if (desktopHorizontal) {
-          const getDistance = () => Math.max(0, track.scrollWidth - viewport.clientWidth + 48)
-
-          if (getDistance() > 24) {
-            viewport.classList.add('projects-viewport--pinned')
-            viewport.scrollLeft = 0
-            const setProgress = progressBarRef.value ? g.quickSetter(progressBarRef.value, 'scaleX') : null
-            setProgress?.(0.06)
-
-            const horizontalTween = g.to(track, {
-              x: () => -getDistance(),
-              ease: 'none',
-              force3D: true,
-              scrollTrigger: {
-                trigger: pinStage,
-                pin: true,
-                pinSpacing: true,
-                anticipatePin: 1,
-                start: 'top top',
-                end: () => `+=${Math.round(getDistance() * 1.05)}`,
-                scrub: 0.35,
-                invalidateOnRefresh: true,
-                onUpdate: (self) => {
-                  const maxIdx = Math.max(0, cards.length - 1)
-                  activeIndex.value = Math.round(self.progress * maxIdx)
-                  setProgress?.(Math.max(0.06, self.progress))
-                }
-              }
-            })
-
-            activePinTrigger = horizontalTween.scrollTrigger || null
-
-            // Per-card GPU-only parallax & 3D depth-sweep linked to horizontal scroll
-            cards.forEach((card, index) => {
-              const img = card.querySelector<HTMLElement>('.project-card__img')
-              if (img) {
-                g.fromTo(
-                  img,
-                  { xPercent: -5, scale: 1.12 },
-                  {
-                    xPercent: 5,
-                    scale: 1.12,
-                    ease: 'none',
-                    scrollTrigger: {
-                      trigger: card,
-                      containerAnimation: horizontalTween,
-                      start: 'left right',
-                      end: 'right left',
-                      scrub: true
-                    }
-                  }
-                )
-              }
-
-              if (index > 0) {
-                g.fromTo(
-                  card,
-                  {
-                    y: 20,
-                    scale: 0.94,
-                    rotateY: -6,
-                    autoAlpha: 0.65,
-                    transformPerspective: 1000
-                  },
-                  {
-                    y: 0,
-                    scale: 1,
-                    rotateY: 0,
-                    autoAlpha: 1,
-                    ease: 'power2.out',
-                    scrollTrigger: {
-                      trigger: card,
-                      containerAnimation: horizontalTween,
-                      start: 'left 96%',
-                      end: 'left 62%',
-                      scrub: true
-                    }
-                  }
-                )
-              }
-            })
-
-            return () => {
-              viewport.classList.remove('projects-viewport--pinned')
-              activePinTrigger = null
-              g.set([track, ...cards], { clearProps: 'transform,opacity,visibility' })
-              const imgs = track.querySelectorAll<HTMLElement>('.project-card__img')
-              if (imgs.length) g.set(imgs, { clearProps: 'transform' })
-            }
-          } else {
-            // Few cards fit inside the desktop viewport — no pin needed
-            activePinTrigger = null
-            if (progressBarRef.value) {
-              g.set(progressBarRef.value, { scaleX: 1, transformOrigin: 'left center' })
-            }
-            g.fromTo(
-              cards,
-              { x: 36, autoAlpha: 0 },
-              {
-                x: 0,
-                autoAlpha: 1,
-                duration: 0.45,
-                stagger: 0.06,
-                ease: 'power3.out',
-                clearProps: 'transform,opacity,visibility'
-              }
-            )
-            return () => {
-              g.set(cards, { clearProps: 'transform,opacity,visibility' })
-            }
-          }
-        }
-
-        if (fallbackHorizontal) {
-          activePinTrigger = null
-          viewport.classList.remove('projects-viewport--pinned')
-
-          const updateFromScroll = () => {
-            const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth)
-            const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, viewport.scrollLeft / maxScroll)) : 1
-            const maxIdx = Math.max(0, cards.length - 1)
-            activeIndex.value = Math.round(ratio * maxIdx)
-            if (progressBarRef.value) {
-              progressBarRef.value.style.transform = `scaleX(${Math.max(0.06, ratio)})`
-            }
-          }
-
-          updateFromScroll()
-          viewport.addEventListener('scroll', updateFromScroll, { passive: true })
-          return () => {
-            viewport.removeEventListener('scroll', updateFromScroll)
-          }
-        }
-      }
-    )
-  },
-  [activeFilter]
-)
+})
 </script>
 
 <template>
-  <section ref="sectionRef" id="projects" class="py-16 sm:py-20 relative z-10 overflow-x-clip">
-    <!-- Section Title (above pinned horizontal stage) -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
+  <section id="projects" class="min-h-screen py-20 px-4 sm:px-6 lg:px-12 relative z-10 overflow-x-clip flex flex-col justify-center">
+    <!-- Category-Morphing Three.js 3D Backdrop -->
+    <ProjectsThreeCanvas :category="activeFilter" :active-index="activeIndex" class="opacity-45" />
+
+    <div class="max-w-7xl mx-auto w-full relative z-10">
+
+      <!-- Section Title (GSAP disabled for Projects section) -->
       <section-title
         :badge="$t('project.badge')"
         :subtitle="$t('project.summary')"
+        :animated="false"
       >
         {{ $t('project.title') }}
       </section-title>
-    </div>
 
-    <!-- Pinned Horizontal Showcase Stage -->
-    <div
-      ref="pinStageRef"
-      class="projects-pin-stage w-full pt-10 pb-8 sm:pt-14 sm:pb-10 lg:pt-20 flex flex-col justify-center"
-    >
-      <!-- Top Control Bar: Category Filters + Counter + Prev/Next -->
-      <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-12 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <!-- Filter Controls & Slider Navigation Bar -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 mb-4 w-full">
 
         <!-- Category Filter Pills -->
-        <div class="flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl glass-panel w-full sm:w-auto border border-base-content/10">
+        <div class="flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-2xl glass-panel w-full sm:w-auto border border-base-content/10">
           <button
             v-for="cat in categories"
             :key="cat.id"
@@ -323,272 +171,329 @@ useGsapSection(
             :class="[
               activeFilter === cat.id
                 ? 'bg-primary text-primary-content hover:bg-primary/90 border border-primary shadow-sm font-bold'
-                : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5 border border-transparent'
+                : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5'
             ]"
           >
             <span>{{ cat.label }}</span>
-            <span
-              class="text-[10px] px-1.5 py-0.2 rounded-md tabular-nums"
-              :class="activeFilter === cat.id ? 'bg-primary-content/15 text-primary-content' : 'bg-base-content/10 text-base-content/60'"
-            >
+            <span class="text-[10px] px-1.5 py-0.2 rounded-md" :class="activeFilter === cat.id ? 'bg-primary-content/15 text-primary-content' : 'bg-base-content/10 text-base-content/60'">
               {{ cat.count }}
             </span>
           </button>
         </div>
 
-        <!-- Right Controls: Active Index Counter + Prev / Next Buttons -->
-        <div class="flex items-center gap-2.5 shrink-0">
-          <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl glass-panel border border-base-content/10 text-xs font-mono font-bold tabular-nums text-base-content/70">
-            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true"></span>
-            <span class="text-base-content">{{ String(activeIndex + 1).padStart(2, '0') }}</span>
-            <span class="text-base-content/35">/</span>
-            <span>{{ String(filteredProjects.length).padStart(2, '0') }}</span>
-          </div>
-
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              @click="goPrev"
-              :disabled="activeIndex === 0"
-              :aria-label="$t('project.prev_project')"
-              class="w-9 h-9 rounded-full glass-panel border border-base-content/10 flex items-center justify-center text-base-content/80 hover:text-primary hover:border-primary/35 transition-all duration-200 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-base-content/80 disabled:hover:border-base-content/10 active:scale-95"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"/>
-              </svg>
-            </button>
-            <button
-              type="button"
-              @click="goNext"
-              :disabled="activeIndex >= filteredProjects.length - 1"
-              :aria-label="$t('project.next_project')"
-              class="w-9 h-9 rounded-full glass-panel border border-base-content/10 flex items-center justify-center text-base-content/80 hover:text-primary hover:border-primary/35 transition-all duration-200 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-base-content/80 disabled:hover:border-base-content/10 active:scale-95"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m9 18 6-6-6-6"/>
-              </svg>
-            </button>
-          </div>
-        </div>
+        <!-- Right Side: Slide Counter & Nav Controls -->
+        <SliderControls
+          :current="activeIndex"
+          :total="filteredProjects.length"
+          @prev="prevProject"
+          @next="nextProject"
+        />
 
       </div>
 
-      <!-- Horizontal Viewport & Track -->
-      <div
-        ref="viewportRef"
-        class="projects-viewport w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 overflow-x-auto lg:overflow-hidden snap-x snap-mandatory py-3"
-      >
-        <div
-          ref="trackRef"
-          class="projects-track flex flex-nowrap items-stretch gap-6 lg:gap-8 w-max"
+      <!-- Centerpiece: Full-Width 3D Radial Rotating Gallery -->
+      <div class="relative w-full">
+        <ProjectsWebglStage
+          :items="stageItems"
+          :active-index="activeIndex"
+          @update:active-index="onStageIndexChange"
+          @inspect="openModal"
+        />
+
+        <!-- Floating Desktop Edge Rotation Arrows -->
+        <button
+          v-if="filteredProjects.length > 1"
+          type="button"
+          @click="prevProject"
+          :aria-label="$t('project.prev_project')"
+          class="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full glass-panel bg-base-100/80 hover:bg-primary text-base-content hover:text-primary-content border border-base-content/15 hover:border-primary items-center justify-center shadow-lg transition-all duration-200 cursor-pointer"
         >
-          <article
-            v-for="(project, index) in filteredProjects"
-            :key="project.title"
-            @pointermove="onCardPointerMove"
-            class="project-card gsap-surface group relative rounded-3xl bg-base-200/95 border border-base-content/10 hover:border-primary/35 overflow-hidden shadow-md hover:shadow-xl flex flex-col w-[84vw] sm:w-[400px] md:w-[430px] lg:w-[460px] xl:w-[500px] shrink-0 snap-start will-change-transform"
-          >
-            <!-- Top Accent Hairline -->
-            <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-20 pointer-events-none"></div>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
 
-            <!-- Image Preview Stage -->
-            <div class="relative overflow-hidden bg-base-300/60 shrink-0 aspect-[16/10]">
-              <img
-                :src="getProjectImage(project)"
-                :alt="project.title"
-                loading="lazy"
-                decoding="async"
-                width="1200"
-                height="750"
-                class="project-card__img w-full h-full object-cover transition-[scale] duration-700 ease-out group-hover:scale-[1.04]"
-              />
-
-              <!-- Subtle Gradient Scrim -->
-              <div class="absolute inset-0 bg-gradient-to-t from-base-200/75 via-transparent to-base-100/25 pointer-events-none"></div>
-
-              <!-- Accessible Click Overlay for Live Projects -->
-              <a
-                v-if="hasValidLink(project.link)"
-                :href="project.link"
-                target="_blank"
-                rel="noopener noreferrer"
-                :aria-label="`${project.title} - ${$t('project.button.preview')}`"
-                class="absolute inset-0 z-10 cursor-pointer"
-              ></a>
-
-              <!-- Top-Left Floating Category (+ Featured) Badges -->
-              <div class="absolute top-3.5 left-3.5 right-16 flex flex-wrap items-center gap-1.5 z-20 pointer-events-none">
-                <span
-                  v-if="isFeaturedCard(index)"
-                  class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-primary text-primary-content shadow-sm"
-                >
-                  <span class="w-1.5 h-1.5 rounded-full bg-primary-content/80"></span>
-                  {{ $t('project.featured_badge') }}
-                </span>
-                <span class="text-[10px] font-mono font-semibold px-2.5 py-1 rounded-full glass-panel text-base-content/90 border border-base-content/15">
-                  {{ getProjectCategoryLabel(project) }}
-                </span>
-              </div>
-
-              <!-- Top-Right Floating Index Pill -->
-              <div class="absolute top-3.5 right-3.5 z-20 pointer-events-none">
-                <span class="inline-block text-[11px] font-mono font-bold tabular-nums px-2.5 py-1 rounded-full glass-panel text-base-content/85 border border-base-content/15">
-                  {{ String(index + 1).padStart(2, '0') }}
-                </span>
-              </div>
-
-              <!-- Bottom-Left Live Indicator -->
-              <div v-if="hasValidLink(project.link)" class="absolute bottom-3.5 left-3.5 z-20 pointer-events-none">
-                <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold px-2.5 py-1 rounded-full glass-panel text-base-content/90 border border-base-content/15">
-                  <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-                  {{ $t('project.live_label') }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Content & Actions Column -->
-            <div class="relative z-10 flex flex-col justify-between flex-1">
-              <!-- Card Body -->
-              <div class="flex-1 flex flex-col justify-between p-5 sm:p-6">
-                <div class="space-y-2.5">
-                  <h3 class="font-heading font-black text-xl text-base-content group-hover:text-primary transition-colors duration-300 leading-snug">
-                    {{ project.title }}
-                  </h3>
-                  <p class="font-sans text-sm text-base-content/75 leading-relaxed font-normal">
-                    {{ project.summary }}
-                  </p>
-                </div>
-
-                <!-- Tech Stack Badges -->
-                <div class="pt-4 mt-5 border-t border-base-content/10">
-                  <div class="text-[10px] font-mono uppercase text-base-content/50 mb-2.5 tracking-wider font-semibold">
-                    {{ $t('project.tech_stack_label') }}
-                  </div>
-                  <div class="flex flex-wrap gap-1.5">
-                    <DotChip
-                      v-for="tech in getTechStack(project)"
-                      :key="tech"
-                    >
-                      {{ tech }}
-                    </DotChip>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Card Footer Actions -->
-              <div class="px-5 sm:px-6 py-4 bg-base-200/70 border-t border-base-content/10 flex items-center justify-between gap-3 shrink-0">
-                <a
-                  v-if="hasValidLink(project.source_code)"
-                  :href="project.source_code"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex-1 py-2 px-3 rounded-xl glass-panel hover:bg-base-300/80 text-base-content/90 hover:text-primary font-mono text-xs flex items-center justify-center gap-1.5 transition-all duration-300 hover:border-primary/30 shadow-xs cursor-pointer active:scale-95"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-base-content/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>
-                  </svg>
-                  <span>{{ $t('project.button.source') }}</span>
-                </a>
-                <span v-else class="text-[11px] font-mono text-base-content/45 italic px-2 inline-flex items-center gap-1.5">
-                  <UiIcon name="lock" class="w-3.5 h-3.5 shrink-0" />
-                  {{ $t('project.proprietary') }}
-                </span>
-
-                <ButtonGlass
-                  v-if="hasValidLink(project.link)"
-                  :href="project.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :label="project.cta_label || $t('project.button.preview')"
-                  class="button-glass--compact flex-1 font-heading font-semibold text-xs flex items-center cursor-pointer"
-                />
-              </div>
-            </div>
-          </article>
-        </div>
+        <button
+          v-if="filteredProjects.length > 1"
+          type="button"
+          @click="nextProject"
+          :aria-label="$t('project.next_project')"
+          class="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full glass-panel bg-base-100/80 hover:bg-primary text-base-content hover:text-primary-content border border-base-content/15 hover:border-primary items-center justify-center shadow-lg transition-all duration-200 cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
       </div>
 
-      <!-- Bottom Progress & Quick-Jump Rail -->
-      <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-12 mt-6 flex flex-col sm:flex-row items-center gap-4">
-        <!-- Scrubbed Horizontal Progress Track -->
-        <div class="w-full sm:flex-1 h-1 rounded-full bg-base-content/10 overflow-hidden" aria-hidden="true">
-          <div
-            ref="progressBarRef"
-            class="h-full w-full bg-gradient-to-r from-primary via-accent to-primary origin-left will-change-transform rounded-full"
-            style="transform: scaleX(0.06);"
-          ></div>
-        </div>
-
-        <!-- Quick-Jump Segment Dots & Desktop Scroll Hint -->
-        <div class="flex items-center gap-4 shrink-0">
-          <div class="flex items-center gap-1.5" role="tablist" aria-label="Projects">
-            <button
-              v-for="(project, idx) in filteredProjects"
-              :key="`dot-${project.title}`"
-              type="button"
-              role="tab"
-              :aria-selected="activeIndex === idx"
-              :aria-label="`${String(idx + 1).padStart(2, '0')} - ${project.title}`"
-              @click="goToIndex(idx)"
-              class="h-2 rounded-full transition-all duration-300 cursor-pointer"
-              :class="activeIndex === idx ? 'w-7 bg-primary' : 'w-2 bg-base-content/25 hover:bg-base-content/50'"
-            ></button>
-          </div>
-
-          <span class="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-mono text-base-content/55">
-            <span>{{ $t('project.scroll_hint') }}</span>
-            <span aria-hidden="true">→</span>
+      <!-- Compact Active Caption + Detail Modal Trigger Bar -->
+      <div v-if="activeProject" class="mt-4 flex flex-col items-center gap-3 text-center">
+        <div class="inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2 rounded-full glass-panel border border-base-content/12 shadow-sm">
+          <span class="inline-flex items-center gap-2 text-sm font-heading font-bold text-base-content">
+            <span class="w-2 h-2 rounded-full bg-primary"></span>
+            <span>{{ activeProject.title }}</span>
           </span>
+          <span class="text-base-content/25 hidden sm:inline">·</span>
+          <button
+            type="button"
+            @click="openModal"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-primary-content hover:bg-primary/90 text-xs font-mono font-bold transition-all cursor-pointer shadow-xs"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+            <span>{{ locale === 'tr' ? 'Detaylar & Linkler' : 'Details & Links' }}</span>
+          </button>
+        </div>
+
+        <div class="text-[11px] font-mono text-base-content/60 tracking-wide">
+          {{
+            locale === 'tr'
+              ? 'Sürükleyerek döndür · Yan kartlara tıkla · Detaylar için öndeki resme tıkla'
+              : 'Drag to rotate 3D · Click side cards · Click center image for details'
+          }}
         </div>
       </div>
+
+      <!-- Quick-Spin Radial Selector Strip -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+        <button
+          v-for="(project, index) in filteredProjects"
+          :key="`pill-${activeFilter}-${project.title}-${index}`"
+          type="button"
+          @click="selectProject(index)"
+          class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-all duration-200 cursor-pointer flex items-center gap-2 border"
+          :class="
+            activeIndex === index
+              ? 'bg-primary text-primary-content border-primary font-bold shadow-sm'
+              : 'glass-panel text-base-content/75 border-base-content/10 hover:text-base-content hover:border-primary/40'
+          "
+        >
+          <span class="opacity-70">{{ String(index + 1).padStart(2, '0') }}</span>
+          <span>{{ project.title }}</span>
+        </button>
+      </div>
+
+      <!-- SSR / SEO Crawlable Projects Directory (keeps all project content & ButtonGlass links in SSR HTML) -->
+      <div class="sr-only" aria-label="Projects directory">
+        <article v-for="(project, index) in filteredProjects" :key="`ssr-${index}`">
+          <h3>{{ project.title }}</h3>
+          <p>{{ project.summary }}</p>
+          <ButtonGlass
+            v-if="project.link && !project.link.includes('#')"
+            :href="project.link"
+            target="_blank"
+            :label="project.cta_label || $t('project.button.preview')"
+            class="button-glass--compact font-heading font-semibold text-xs inline-flex items-center"
+          />
+        </article>
+      </div>
+
     </div>
+
+    <!-- Cinematic Animated Project Showcase Modal -->
+    <Teleport to="body">
+      <Transition name="project-modal">
+        <div
+          v-if="modalOpen && activeProject"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="activeProject.title"
+          class="fixed inset-0 z-[100] bg-black/75 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6 lg:p-10"
+          @click.self="closeModal"
+        >
+          <div class="project-modal-panel relative max-w-5xl w-full max-h-[90vh] overflow-y-auto rounded-3xl glass-card bg-base-100/95 border border-base-content/15 shadow-2xl">
+            <!-- Top Modal Bar -->
+            <div class="sticky top-0 z-20 px-5 sm:px-7 py-4 bg-base-100/90 backdrop-blur-md border-b border-base-content/10 flex items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-base-200 text-base-content/85 border border-base-content/10">
+                  PROJ_#{{ String(activeIndex + 1).padStart(2, '0') }} / {{ String(filteredProjects.length).padStart(2, '0') }}
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-base-content/80 px-2.5 py-0.5 rounded-md glass-panel border border-base-content/10">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  <span>{{ getProjectCategoryLabel(activeProject) }}</span>
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  v-if="filteredProjects.length > 1"
+                  type="button"
+                  @click="prevProject"
+                  class="w-9 h-9 rounded-full glass-panel hover:bg-primary text-base-content hover:text-primary-content border border-base-content/15 flex items-center justify-center transition-colors cursor-pointer"
+                  :aria-label="$t('project.prev_project')"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"/>
+                  </svg>
+                </button>
+                <button
+                  v-if="filteredProjects.length > 1"
+                  type="button"
+                  @click="nextProject"
+                  class="w-9 h-9 rounded-full glass-panel hover:bg-primary text-base-content hover:text-primary-content border border-base-content/15 flex items-center justify-center transition-colors cursor-pointer"
+                  :aria-label="$t('project.next_project')"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"/>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  @click="closeModal"
+                  class="w-9 h-9 rounded-full glass-panel hover:bg-error/20 hover:text-error border border-base-content/15 flex items-center justify-center transition-colors cursor-pointer ml-1"
+                  :aria-label="locale === 'tr' ? 'Kapat' : 'Close'"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Cross-fading Modal Inner Content (Side-by-Side Split: Fits Single Desktop Screen) -->
+            <Transition name="modal-swap" mode="out-in">
+              <div
+                :key="activeProject.title"
+                class="p-5 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center"
+              >
+                <!-- Left Column: Compact 16:9 Screenshot + Action Links -->
+                <div class="lg:col-span-6 space-y-4">
+                  <div class="relative w-full aspect-[16/9] max-h-[220px] sm:max-h-[260px] lg:max-h-[300px] rounded-2xl overflow-hidden bg-base-300/35 border border-base-content/10 shadow-md">
+                    <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/45 to-transparent pointer-events-none"></div>
+                    <img
+                      :src="activeProject.image"
+                      :alt="activeProject.title"
+                      class="w-full h-full object-contain"
+                    />
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <ButtonGlass
+                      v-if="activeProject.link && !activeProject.link.includes('#')"
+                      :href="activeProject.link"
+                      target="_blank"
+                      :label="activeProject.cta_label || $t('project.button.preview')"
+                      class="button-glass--compact w-full font-heading font-semibold text-xs flex items-center cursor-pointer"
+                    />
+
+                    <a
+                      v-if="activeProject.source_code && !activeProject.source_code.includes('#')"
+                      :href="activeProject.source_code"
+                      target="_blank"
+                      class="w-full py-2.5 px-4 rounded-xl glass-panel hover:bg-base-200 text-base-content/90 hover:text-primary font-mono text-xs flex items-center justify-center gap-1.5 transition-all duration-300 hover:border-primary/30 shadow-xs cursor-pointer active:scale-95"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-base-content/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>
+                      </svg>
+                      <span>{{ $t('project.button.source') }}</span>
+                    </a>
+                    <span v-else class="w-full py-2.5 px-3 rounded-xl bg-base-200/60 text-xs font-mono text-base-content/55 italic inline-flex items-center justify-center gap-1.5 border border-base-content/10">
+                      <UiIcon name="lock" class="w-3.5 h-3.5 shrink-0" />
+                      {{ $t('project.proprietary') }}
+                    </span>
+                  </div>
+
+                  <a
+                    v-if="activeProject.link && !activeProject.link.includes('#')"
+                    :href="activeProject.link"
+                    target="_blank"
+                    class="w-full py-2 px-3 rounded-xl bg-base-200/45 hover:bg-base-200 text-[11px] font-mono text-base-content/75 hover:text-base-content border border-base-content/10 flex items-center justify-between gap-2 transition-colors"
+                  >
+                    <span class="truncate">{{ formatUrl(activeProject.link) }}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                    </svg>
+                  </a>
+                </div>
+
+                <!-- Right Column: Title, Summary & Tech Stack -->
+                <div class="lg:col-span-6 space-y-4">
+                  <h3 class="text-2xl sm:text-3xl font-heading font-black text-base-content leading-tight">
+                    {{ activeProject.title }}
+                  </h3>
+
+                  <p class="text-sm sm:text-[14.5px] font-sans text-base-content/85 leading-relaxed">
+                    {{ activeProject.summary }}
+                  </p>
+
+                  <div class="pt-3 border-t border-base-content/10">
+                    <div class="text-[10px] font-mono uppercase text-base-content/55 mb-2.5 tracking-wider font-semibold">
+                      {{ $t('project.tech_stack_label') }}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      <DotChip
+                        v-for="tech in getTechStack(activeProject)"
+                        :key="tech"
+                      >
+                        {{ tech }}
+                      </DotChip>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Transition>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
 <style scoped>
-.projects-viewport {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+.project-modal-enter-active {
+  transition: opacity 0.32s ease;
 }
-
-.projects-viewport::-webkit-scrollbar {
-  display: none;
+.project-modal-leave-active {
+  transition: opacity 0.24s ease;
 }
-
-.projects-viewport.projects-viewport--pinned {
-  overflow: hidden;
-  scroll-snap-type: none;
-}
-
-.project-card {
-  --spot-x: 50%;
-  --spot-y: 50%;
-}
-
-.project-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    420px circle at var(--spot-x) var(--spot-y),
-    color-mix(in srgb, var(--color-primary) 11%, transparent),
-    transparent 65%
-  );
+.project-modal-enter-from,
+.project-modal-leave-to {
   opacity: 0;
-  transition: opacity 0.35s ease;
-  pointer-events: none;
-  z-index: 5;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .project-card:hover::before {
-    opacity: 1;
-  }
+.project-modal-enter-active .project-modal-panel {
+  transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.32s ease;
+}
+.project-modal-leave-active .project-modal-panel {
+  transition: transform 0.24s ease-in, opacity 0.2s ease-in;
+}
+.project-modal-enter-from .project-modal-panel {
+  opacity: 0;
+  transform: translateY(28px) scale(0.92) perspective(1200px) rotateX(6deg);
+}
+.project-modal-leave-to .project-modal-panel {
+  opacity: 0;
+  transform: translateY(16px) scale(0.96);
+}
+
+.modal-swap-enter-active,
+.modal-swap-leave-active {
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal-swap-enter-from {
+  opacity: 0;
+  transform: translateX(14px);
+}
+.modal-swap-leave-to {
+  opacity: 0;
+  transform: translateX(-14px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .project-card::before {
-    display: none;
+  .project-modal-enter-active,
+  .project-modal-leave-active,
+  .project-modal-enter-active .project-modal-panel,
+  .project-modal-leave-active .project-modal-panel,
+  .modal-swap-enter-active,
+  .modal-swap-leave-active {
+    transition: none;
+  }
+  .project-modal-enter-from .project-modal-panel,
+  .project-modal-leave-to .project-modal-panel,
+  .modal-swap-enter-from,
+  .modal-swap-leave-to {
+    transform: none;
   }
 }
 </style>
