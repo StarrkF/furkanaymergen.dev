@@ -7,6 +7,10 @@ const props = defineProps<{
   data: any[]
 }>()
 
+const emit = defineEmits<{
+  (e: 'scroll-motion', payload: { progress: number; velocity: number }): void
+}>()
+
 const timelineRootRef = ref<HTMLElement | null>(null)
 const viewportRef = ref<HTMLElement | null>(null)
 const trackRef = ref<HTMLElement | null>(null)
@@ -20,6 +24,9 @@ const activeIndex = ref(0)
 let isDragging = false
 let dragStartX = 0
 let dragStartScrollLeft = 0
+let lastScrollLeft = 0
+let lastScrollTs = 0
+let decayTimer: ReturnType<typeof setTimeout> | null = null
 
 const formatDate = (date: any) => {
   if (!date) return t('experience.present')
@@ -94,6 +101,19 @@ const syncScrollProgress = () => {
   if (progressBarRef.value) {
     progressBarRef.value.style.transform = `scaleX(${Math.max(0.08, ratio)})`
   }
+
+  const now = performance.now()
+  const dt = Math.max(16, now - lastScrollTs)
+  const dx = viewport.scrollLeft - lastScrollLeft
+  const velocity = lastScrollTs === 0 ? 0 : Math.max(-2.2, Math.min(2.2, (dx / dt) * 1.6))
+  lastScrollLeft = viewport.scrollLeft
+  lastScrollTs = now
+
+  emit('scroll-motion', { progress: ratio, velocity })
+  if (decayTimer) clearTimeout(decayTimer)
+  decayTimer = setTimeout(() => {
+    emit('scroll-motion', { progress: ratio, velocity: 0 })
+  }, 140)
 }
 
 const goToIndex = (idx: number) => {
@@ -181,6 +201,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (decayTimer) clearTimeout(decayTimer)
   viewportRef.value?.removeEventListener('scroll', syncScrollProgress)
   window.removeEventListener('pointerup', onPointerUp)
   window.removeEventListener('pointercancel', onPointerUp)
@@ -371,16 +392,25 @@ useGsapSection(
         ref="trackRef"
         class="relative flex flex-nowrap items-stretch gap-5 lg:gap-6 w-max py-4 px-1"
       >
-        <!-- Horizontal Dual-Layer Glowing Signal Conduit (Top on mobile, Center on md+) -->
-        <div class="absolute left-0 right-0 top-[36px] md:top-1/2 md:-translate-y-1/2 h-0.5 pointer-events-none" aria-hidden="true">
-          <div class="absolute inset-0 bg-base-content/15 rounded-full"></div>
+        <!-- Horizontal Multi-Layer Laser Conduit (Top on mobile, Center on md+) -->
+        <div class="absolute left-0 right-0 top-[36px] md:top-1/2 md:-translate-y-1/2 h-1.5 pointer-events-none" aria-hidden="true">
+          <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-base-content/15 rounded-full"></div>
+          <!-- Soft Outer Laser Glow Sheath -->
+          <div class="laser-conduit-glow absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 bg-linear-to-r from-primary/35 via-accent/70 to-primary/35 blur-[4px] rounded-full"></div>
+          <!-- Crisp Core Beam -->
           <div
             ref="spineFillRef"
-            class="absolute inset-0 bg-linear-to-r from-primary via-accent to-primary rounded-full origin-left will-change-transform shadow-[0_0_12px_color-mix(in_srgb,var(--color-primary)_45%,transparent)]"
+            class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2.5px] bg-linear-to-r from-primary via-accent to-primary rounded-full origin-left will-change-transform shadow-[0_0_14px_color-mix(in_srgb,var(--color-primary)_65%,transparent)]"
           ></div>
+          <!-- Traveling Photon Laser Packets (clipped inside track) -->
+          <div class="absolute inset-0 overflow-hidden rounded-full">
+            <div class="laser-packet"></div>
+            <div class="laser-packet laser-packet--secondary"></div>
+          </div>
+          <!-- Traveling Ignition Spark -->
           <div
             ref="spineSparkRef"
-            class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_14px_var(--color-primary)]"
+            class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-primary shadow-[0_0_18px_var(--color-primary)]"
           ></div>
         </div>
 
@@ -388,22 +418,44 @@ useGsapSection(
         <article
           v-for="(item, index) in processedData"
           :key="`${item.start_date}-${index}`"
-          class="timeline-item relative flex flex-col md:grid md:grid-rows-[1fr_76px_1fr] w-[84vw] sm:w-[370px] lg:w-[400px] shrink-0 snap-start"
+          class="timeline-item relative flex flex-col md:grid md:grid-rows-[1fr_84px_1fr] w-[84vw] sm:w-[370px] lg:w-[400px] shrink-0 snap-start"
         >
-          <!-- 1. Spine Node & Connector Band -->
-          <div class="relative h-10 md:h-[76px] flex items-center justify-start md:justify-center pl-6 md:pl-0 md:row-start-2">
-            <!-- Vertical Connector Stem to Card (md+) -->
+          <!-- 1. Spine Node & Vertical Laser Stem -->
+          <div class="relative h-10 md:h-[84px] flex items-center justify-start md:justify-center pl-6 md:pl-0 md:row-start-2">
+            <!-- Vertical Laser Conduit Stem to Card (md+) -->
             <div
-              class="hidden md:block absolute left-1/2 -translate-x-1/2 w-0.5 h-[38px] pointer-events-none"
-              :class="index % 2 === 0
-                ? 'bottom-1/2 bg-linear-to-t from-primary/70 to-primary/15'
-                : 'top-1/2 bg-linear-to-b from-primary/70 to-primary/15'"
+              class="laser-stem hidden md:flex flex-col items-center absolute left-1/2 -translate-x-1/2 w-[3px] h-[42px] pointer-events-none overflow-hidden"
+              :class="index % 2 === 0 ? 'bottom-1/2' : 'top-1/2'"
+              aria-hidden="true"
+            >
+              <div
+                class="w-full h-full rounded-full shadow-[0_0_10px_color-mix(in_srgb,var(--color-primary)_60%,transparent)]"
+                :class="index % 2 === 0
+                  ? 'bg-linear-to-t from-primary via-accent to-primary/35'
+                  : 'bg-linear-to-b from-primary via-accent to-primary/35'"
+              ></div>
+              <div
+                class="laser-stem-pulse"
+                :class="index % 2 === 0 ? 'laser-stem-pulse--up' : 'laser-stem-pulse--down'"
+                :style="{ animationDelay: `${index * 0.45}s` }"
+              ></div>
+            </div>
+
+            <!-- Glowing Card-Edge Laser Anchor Dot (md+) -->
+            <div
+              class="hidden md:block absolute left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary shadow-[0_0_10px_var(--color-primary)] pointer-events-none z-20"
+              :class="index % 2 === 0 ? 'top-0 -translate-y-1/2' : 'bottom-0 translate-y-1/2'"
               aria-hidden="true"
             ></div>
 
-            <!-- Glowing Milestone Node -->
+            <!-- Reactor Junction Milestone Node -->
             <div class="timeline-node relative w-9 h-9 md:w-10 md:h-10 rounded-full bg-base-100 border-2 border-base-content/25 flex items-center justify-center shadow-sm z-20 transition-[border-color,box-shadow] duration-500">
-              <div class="w-2.5 h-2.5 rounded-full bg-primary"></div>
+              <span
+                v-if="activeIndex === index"
+                class="laser-node-ring pointer-events-none absolute inset-0 rounded-full border border-primary"
+                aria-hidden="true"
+              ></span>
+              <div class="w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_8px_var(--color-primary)]"></div>
             </div>
           </div>
 
@@ -433,7 +485,7 @@ useGsapSection(
 
           <!-- 3. Experience Card (alternates top / bottom on md+) -->
           <div
-            class="timeline-card-wrap flex flex-col p-5 rounded-3xl glass-card hover:border-primary/35 group shadow-md will-change-transform select-none"
+            class="timeline-card-wrap flex flex-col p-5 rounded-3xl glass-card bg-base-100/88 backdrop-blur-xl border border-base-content/14 hover:border-primary/40 group shadow-xl will-change-transform select-none"
             :class="index % 2 === 0
               ? 'md:row-start-1 md:self-end'
               : 'md:row-start-3 md:self-start'"
@@ -490,6 +542,132 @@ useGsapSection(
 
 .timeline-node--ignited {
   border-color: var(--color-primary);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--color-primary) 35%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+
+/* Horizontal Traveling Photon Laser Packets */
+.laser-packet {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 140px;
+  height: 4px;
+  transform: translate3d(-160px, -50%, 0);
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-primary) 85%, transparent) 55%,
+    #ffffff 92%,
+    transparent 100%
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 75%, transparent);
+  animation: laserStream 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.laser-packet--secondary {
+  width: 96px;
+  opacity: 0.75;
+  animation-duration: 4.8s;
+  animation-delay: -2.1s;
+}
+
+@keyframes laserStream {
+  0% {
+    transform: translate3d(-160px, -50%, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(1720px, -50%, 0);
+    opacity: 0;
+  }
+}
+
+/* Vertical Node-to-Card Photon Bolts */
+.laser-stem-pulse {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 18px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, transparent, #ffffff, var(--color-primary), transparent);
+  box-shadow: 0 0 10px var(--color-primary);
+  will-change: transform, opacity;
+}
+
+.laser-stem-pulse--up {
+  bottom: 0;
+  animation: stemLaserUp 2.2s ease-in-out infinite;
+}
+
+.laser-stem-pulse--down {
+  top: 0;
+  animation: stemLaserDown 2.2s ease-in-out infinite;
+}
+
+@keyframes stemLaserUp {
+  0% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-48px);
+    opacity: 0;
+  }
+}
+
+@keyframes stemLaserDown {
+  0% {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(48px);
+    opacity: 0;
+  }
+}
+
+/* Active Milestone Reactor Ring */
+.laser-node-ring {
+  animation: nodePulse 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes nodePulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laser-packet,
+  .laser-stem-pulse,
+  .laser-node-ring {
+    animation: none;
+    opacity: 0;
+  }
 }
 </style>

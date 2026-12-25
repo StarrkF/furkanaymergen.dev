@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 
 const { tm, t, locale } = useI18n()
 const activeFilter = ref('all')
 const activeIndex = ref(0)
 const modalOpen = ref(false)
+const modalPanelRef = ref<HTMLElement | null>(null)
+let lastFocusedEl: HTMLElement | null = null
 
 const projects = computed(() => {
   const p = tm('project.items')
@@ -109,6 +111,9 @@ const setFilter = (catId: string) => {
 }
 
 const openModal = () => {
+  if (import.meta.client && document.activeElement instanceof HTMLElement) {
+    lastFocusedEl = document.activeElement
+  }
   modalOpen.value = true
 }
 
@@ -116,17 +121,62 @@ const closeModal = () => {
   modalOpen.value = false
 }
 
-watch(modalOpen, (open) => {
+const onStageKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'ArrowRight') {
+    e.preventDefault()
+    nextProject()
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    prevProject()
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    if (e.target === e.currentTarget) {
+      e.preventDefault()
+      openModal()
+    }
+  }
+}
+
+watch(modalOpen, async (open) => {
   if (!import.meta.client) return
   document.documentElement.style.overflow = open ? 'hidden' : ''
+  if (open) {
+    await nextTick()
+    modalPanelRef.value?.focus()
+  } else if (lastFocusedEl) {
+    const target = lastFocusedEl
+    lastFocusedEl = null
+    await nextTick()
+    target.focus({ preventScroll: true })
+  }
 })
 
-// Modal keyboard navigation
+// Modal keyboard navigation & focus trap
 const onKeydown = (e: KeyboardEvent) => {
   if (!modalOpen.value) return
-  if (e.key === 'Escape') closeModal()
-  else if (e.key === 'ArrowRight') nextProject()
-  else if (e.key === 'ArrowLeft') prevProject()
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    closeModal()
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault()
+    nextProject()
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    prevProject()
+  } else if (e.key === 'Tab' && modalPanelRef.value) {
+    const focusables = modalPanelRef.value.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+    if (!focusables.length) return
+    const first = focusables[0]
+    const last = focusables[focusables.length - 1]
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === modalPanelRef.value)) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
 }
 
 onMounted(() => {
@@ -192,7 +242,13 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Centerpiece: Full-Width 3D Radial Rotating Gallery -->
-      <div class="relative w-full">
+      <div
+        tabindex="0"
+        role="region"
+        :aria-label="locale === 'tr' ? '3B Proje Galerisi (Sol/Sağ ok tuşları ile gezinin, detaylar için Enter)' : '3D Project Carousel (Use Left/Right arrows to spin, Enter for details)'"
+        @keydown="onStageKeydown"
+        class="relative w-full rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+      >
         <ProjectsWebglStage
           :items="stageItems"
           :active-index="activeIndex"
@@ -302,7 +358,11 @@ onBeforeUnmount(() => {
           class="fixed inset-0 z-[100] bg-black/75 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6 lg:p-10"
           @click.self="closeModal"
         >
-          <div class="project-modal-panel relative max-w-5xl w-full max-h-[90vh] overflow-y-auto rounded-3xl glass-card bg-base-100/95 border border-base-content/15 shadow-2xl">
+          <div
+            ref="modalPanelRef"
+            tabindex="-1"
+            class="project-modal-panel relative max-w-5xl w-full max-h-[90vh] overflow-y-auto rounded-3xl glass-card bg-base-100/95 border border-base-content/15 shadow-2xl focus:outline-hidden"
+          >
             <!-- Top Modal Bar -->
             <div class="sticky top-0 z-20 px-5 sm:px-7 py-4 bg-base-100/90 backdrop-blur-md border-b border-base-content/10 flex items-center justify-between gap-4">
               <div class="flex flex-wrap items-center gap-2.5">

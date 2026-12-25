@@ -7,8 +7,8 @@ const portalCardRef = ref<HTMLElement | null>(null)
 const ctaTitleRef = ref<HTMLElement | null>(null)
 const isActive = useSectionActivity(contactRef, false)
 
-const currentTime = ref('')
-let timer: any = null
+const currentTime = ref('--:--:--')
+let timer: ReturnType<typeof setInterval> | null = null
 
 const updateTime = () => {
   const now = new Date()
@@ -18,6 +18,18 @@ const updateTime = () => {
     minute: '2-digit',
     second: '2-digit'
   })
+}
+
+const onPortalPointerMove = (e: PointerEvent) => {
+  if (e.pointerType === 'touch' || !portalCardRef.value) return
+  const rect = portalCardRef.value.getBoundingClientRect()
+  portalCardRef.value.style.setProperty('--cx', `${(e.clientX - rect.left).toFixed(1)}px`)
+  portalCardRef.value.style.setProperty('--cy', `${(e.clientY - rect.top).toFixed(1)}px`)
+  portalCardRef.value.style.setProperty('--co', '1')
+}
+
+const onPortalPointerLeave = () => {
+  portalCardRef.value?.style.setProperty('--co', '0')
 }
 
 useGsapSection(contactRef, ({ gsap, SplitText, mm, root }) => {
@@ -92,12 +104,14 @@ useGsapSection(contactRef, ({ gsap, SplitText, mm, root }) => {
         }, 0.08)
       }
 
+      let splitInstance: { revert: () => void } | null = null
       if (ctaTitleRef.value) {
         const split = SplitText.create(ctaTitleRef.value, {
           type: 'lines,words',
           mask: 'lines',
           aria: 'auto'
         })
+        splitInstance = split
         revealTl.from(split.words, {
           yPercent: 110,
           duration: 0.85,
@@ -136,20 +150,24 @@ useGsapSection(contactRef, ({ gsap, SplitText, mm, root }) => {
       }
 
       // 3. Magnetic CTA Attraction on Pointer Devices
-      if (finePointer) {
-        const magneticTargets = root.querySelectorAll<HTMLElement>('.contact-magnetic')
-        return createMagneticEffect(magneticTargets, 0.22, 9)
+      const magneticCleanup = finePointer
+        ? createMagneticEffect(root.querySelectorAll<HTMLElement>('.contact-magnetic'), 0.22, 9)
+        : undefined
+
+      return () => {
+        magneticCleanup?.()
+        splitInstance?.revert()
       }
     }
   )
 })
 watch(isActive, active => {
-  clearInterval(timer)
+  if (timer) clearInterval(timer)
   if (active) {
     updateTime()
     timer = setInterval(updateTime, 1000)
   }
-})
+}, { immediate: true })
 
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
@@ -163,8 +181,14 @@ onBeforeUnmount(() => {
       <!-- Main Glassmorphic Portal CTA Card -->
       <div
         ref="portalCardRef"
+        @pointermove="onPortalPointerMove"
+        @pointerleave="onPortalPointerLeave"
         class="contact-portal-card gsap-surface rounded-3xl glass-card border-base-content/15 p-6 sm:p-12 lg:p-16 relative overflow-hidden text-center flex flex-col items-center shadow-md will-change-transform"
       >
+        <!-- Top Architectural Laser Hairline & Cursor-Tracked Spotlight/Border -->
+        <span aria-hidden="true" class="pointer-events-none absolute top-0 left-12 right-12 h-px bg-linear-to-r from-transparent via-primary/55 to-transparent"></span>
+        <span aria-hidden="true" class="contact-portal-spotlight pointer-events-none absolute inset-0 transition-opacity duration-300"></span>
+        <span aria-hidden="true" class="contact-portal-border pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300"></span>
 
         <!-- Glowing background auras -->
         <div class="contact-orb-top absolute -top-32 left-1/2 -translate-x-1/2 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none will-change-transform"></div>
@@ -197,7 +221,7 @@ onBeforeUnmount(() => {
         </p>
 
         <!-- Primary Action Triggers -->
-        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-8 sm:mt-10 w-full">
+        <div class="relative z-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-8 sm:mt-10 w-full">
           <!-- Direct Mail Trigger -->
           <div class="contact-action-item contact-magnetic inline-flex">
             <ButtonGlass
@@ -213,15 +237,46 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
+        <!-- Direct Professional Channels Row -->
+        <div class="relative z-10 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mt-4">
+          <a
+            href="https://www.linkedin.com/in/muhammed-furkan-aymergen-25646b174/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="contact-action-item inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-panel border border-base-content/10 hover:border-primary/35 text-xs font-mono font-semibold text-base-content/75 hover:text-primary transition-colors"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-primary/80"></span>
+            <span>LinkedIn</span>
+          </a>
+          <a
+            href="https://github.com/StarrkF"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="contact-action-item inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-panel border border-base-content/10 hover:border-primary/35 text-xs font-mono font-semibold text-base-content/75 hover:text-primary transition-colors"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-base-content/40"></span>
+            <span>GitHub</span>
+          </a>
+          <a
+            :href="locale === 'tr' ? '/mfa-cv.pdf' : '/mfa-cv-eng.pdf'"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="contact-action-item inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-panel border border-base-content/10 hover:border-primary/35 text-xs font-mono font-semibold text-base-content/75 hover:text-primary transition-colors"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-base-content/40"></span>
+            <span>{{ locale === 'tr' ? 'Özgeçmiş (PDF)' : 'Resume (PDF)' }}</span>
+          </a>
+        </div>
+
         <!-- Live Clock & Location Badge -->
-        <div class="mt-10 sm:mt-12 pt-6 sm:pt-8 border-t border-base-content/10 w-full flex flex-wrap items-center justify-around gap-4 sm:gap-6 text-xs sm:text-sm font-mono text-base-content/60">
+        <div class="relative z-10 mt-10 sm:mt-12 pt-6 sm:pt-8 border-t border-base-content/10 w-full flex flex-wrap items-center justify-around gap-4 sm:gap-6 text-xs sm:text-sm font-mono text-base-content/60">
           <div class="contact-meta-item flex items-center gap-2">
             <UiIcon name="location" class="w-4 h-4 shrink-0" />
             <span>{{ $t('contact.location') }}</span>
           </div>
           <div class="contact-meta-item flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
-            <span>{{ $t('contact.local_time') }} {{ currentTime }} TRT</span>
+            <span class="w-2 h-2 rounded-full bg-primary animate-ping shrink-0"></span>
+            <span>{{ $t('contact.local_time') }} <span class="tabular-nums inline-block min-w-[11.5ch] text-left">{{ currentTime }} TRT</span></span>
           </div>
           <div class="contact-meta-item flex items-center gap-2">
             <UiIcon name="message" class="w-4 h-4 shrink-0" />
@@ -241,5 +296,34 @@ onBeforeUnmount(() => {
   background: linear-gradient(135deg, var(--color-base-content), var(--color-primary));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+.contact-portal-card {
+  --cx: 50%;
+  --cy: 50%;
+  --co: 0;
+}
+
+.contact-portal-spotlight {
+  background: radial-gradient(
+    520px circle at var(--cx) var(--cy),
+    color-mix(in srgb, var(--color-primary) 9%, transparent),
+    transparent 70%
+  );
+  opacity: var(--co);
+}
+
+.contact-portal-border {
+  padding: 1px;
+  background: radial-gradient(
+    360px circle at var(--cx) var(--cy),
+    color-mix(in srgb, var(--color-primary) 60%, transparent),
+    transparent 72%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: var(--co);
 }
 </style>

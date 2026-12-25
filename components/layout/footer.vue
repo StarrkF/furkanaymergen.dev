@@ -57,12 +57,18 @@ const cvHref = computed(() => {
       </SocialIcon>
     </aside>
 
-    <!-- Comprehensive Main Page Footer -->
-    <footer class="w-full relative z-10 bg-base-200/90 border-t border-base-content/10 py-10 sm:py-12 px-4 sm:px-6 lg:px-12 text-base-content/70">
-      <div class="max-w-7xl mx-auto flex flex-col items-center justify-between gap-6 sm:gap-8 sm:flex-row">
+    <!-- Comprehensive Architectural Footer Deck -->
+    <footer class="w-full relative z-10 bg-base-200/85 backdrop-blur-xl border-t border-base-content/10 py-10 sm:py-12 px-4 sm:px-6 lg:px-12 text-base-content/70 overflow-hidden">
+      <!-- Top Architectural Laser Hairline -->
+      <span
+        aria-hidden="true"
+        class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[min(90%,64rem)] h-px bg-linear-to-r from-transparent via-primary/45 to-transparent"
+      ></span>
+
+      <div class="max-w-7xl mx-auto flex flex-col items-center justify-between gap-6 sm:gap-8 lg:flex-row">
         
-        <!-- Left Brand & Copyright -->
-        <div class="flex flex-col items-center sm:items-start gap-2">
+        <!-- Left Island: Brand & Copyright -->
+        <div class="flex flex-col items-center lg:items-start gap-2">
           <a
             href="#home"
             @click.prevent="scrollTop"
@@ -70,29 +76,44 @@ const cvHref = computed(() => {
           >
             <app-logo size="md" :showSubtitle="false" />
           </a>
-          <p class="text-xs font-mono text-base-content/65 text-center sm:text-left mt-1">
+          <p class="text-xs font-mono text-base-content/65 text-center lg:text-left mt-1">
             © {{ currentYear }} Furkan Aymergen. {{ $t('footer.rights') }}
           </p>
         </div>
 
-        <!-- Center Nav Links -->
-        <nav class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs sm:text-sm font-heading font-medium">
+        <!-- Center Island: Numbered Kinetic Navigation Dock -->
+        <nav
+          aria-label="Footer Navigation"
+          class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 rounded-2xl glass-panel border border-base-content/10 text-xs sm:text-sm font-heading font-medium"
+        >
           <a
-            v-for="item in $tm('app.menu')"
+            v-for="(item, idx) in $tm('app.menu')"
             :key="item.href"
             :href="item.href"
             v-smooth-scroll
-            class="text-base-content/70 hover:text-primary transition-colors"
+            class="nav-link inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-base-content/75 hover:text-base-content hover:bg-base-content/5 transition-colors"
           >
-            {{ item.name }}
+            <span class="text-[10px] font-mono tabular-nums text-base-content/45">{{ String(Number(idx) + 1).padStart(2, '0') }}</span>
+            <span class="nav-kinetic-mask">
+              <span class="nav-kinetic-primary">{{ item.name }}</span>
+              <span aria-hidden="true" class="nav-kinetic-secondary text-primary font-semibold">{{ item.name }}</span>
+            </span>
           </a>
-          <a href="#contact" v-smooth-scroll class="text-base-content/70 hover:text-primary transition-colors">
-            {{ $t('footer.contact') }}
+          <a
+            href="#contact"
+            v-smooth-scroll
+            class="nav-link inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-base-content/75 hover:text-base-content hover:bg-base-content/5 transition-colors"
+          >
+            <span class="text-[10px] font-mono tabular-nums text-base-content/45">05</span>
+            <span class="nav-kinetic-mask">
+              <span class="nav-kinetic-primary">{{ $t('footer.contact') }}</span>
+              <span aria-hidden="true" class="nav-kinetic-secondary text-primary font-semibold">{{ $t('footer.contact') }}</span>
+            </span>
           </a>
         </nav>
 
-        <!-- Right: Inline Social Links (mobile/tablet/laptop) & Back to Top Trigger -->
-        <div class="flex flex-col sm:flex-row items-center gap-4">
+        <!-- Right Island: Inline Social Links (mobile/tablet/laptop) & Back to Top Trigger -->
+        <div class="flex flex-col sm:flex-row items-center gap-3.5">
           <div class="flex 2xl:hidden items-center gap-2">
             <SocialIcon href="https://github.com/StarrkF" title="GitHub">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -118,10 +139,10 @@ const cvHref = computed(() => {
           <button
             type="button"
             @click="scrollTop"
-            class="flex items-center gap-2 px-4 py-2 rounded-full glass-panel text-base-content/80 hover:text-primary text-xs font-mono transition-all duration-300 cursor-pointer shadow-xs hover:scale-105 group hover:border-primary/30"
+            class="flex items-center gap-2 px-4 py-2 rounded-2xl glass-panel border border-base-content/12 text-base-content/85 hover:text-primary text-xs font-mono font-semibold transition-all duration-300 cursor-pointer shadow-xs hover:scale-105 group hover:border-primary/35"
             :title="$t('footer.back_to_top')"
           >
-            <UiIcon name="arrow-up" class="w-4 h-4 group-hover:-translate-y-1 transition-transform" />
+            <UiIcon name="arrow-up" class="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
             <span>{{ $t('footer.back_to_top') }}</span>
           </button>
         </div>

@@ -7,7 +7,10 @@ const sectionRef = ref<HTMLElement | null>(null)
 const tabsBarRef = ref<HTMLElement | null>(null)
 const activeTab = ref(1)
 
-const reversed = (v: unknown) => Array.isArray(v) ? [...v].reverse() : []
+const warpPos = ref(0)
+const warpVel = ref(0)
+
+const reversed = (v: unknown) => (Array.isArray(v) ? [...v].reverse() : [])
 
 const tabs = computed(() => [
   { id: 1, icon: 'briefcase', label: t('experience.work_life_tab'), items: reversed(tm('experience.work_life')) },
@@ -18,7 +21,14 @@ const currentItems = computed(() => tabs.value.find(tab => tab.id === activeTab.
 
 const switchTab = (tab: number) => {
   if (activeTab.value === tab) return
+  warpPos.value = 0
+  warpVel.value = tab > activeTab.value ? 1.4 : -1.4
   activeTab.value = tab
+}
+
+const onTimelineMotion = (payload: { progress: number; velocity: number }) => {
+  warpPos.value = payload.progress * 2.5
+  warpVel.value = payload.velocity
 }
 
 const onTimelineLeave = (el: Element, done: () => void) => {
@@ -74,7 +84,14 @@ useGsapSection(sectionRef, ({ gsap: g, mm }) => {
 
 <template>
   <section ref="sectionRef" id="experiences" class="py-16 sm:py-20 px-4 sm:px-6 lg:px-12 relative z-10 overflow-x-clip">
-    <div class="max-w-7xl mx-auto">
+    <!-- Three.js 3D Warp Tunnel Background -->
+    <ExperienceWarpCanvas
+      :camera-z="warpPos"
+      :velocity="warpVel"
+      :is-playing="true"
+    />
+
+    <div class="max-w-7xl mx-auto relative z-10">
 
       <!-- Section Title -->
       <section-title
@@ -110,11 +127,11 @@ useGsapSection(sectionRef, ({ gsap: g, mm }) => {
         </div>
       </div>
 
-      <!-- Timeline Container -->
+      <!-- Horizontal Timeline Container -->
       <div class="relative">
         <Transition :css="false" mode="out-in" @leave="onTimelineLeave" @enter="onTimelineEnter">
           <div :key="activeTab">
-            <timeline :data="currentItems" />
+            <timeline :data="currentItems" @scroll-motion="onTimelineMotion" />
           </div>
         </Transition>
       </div>

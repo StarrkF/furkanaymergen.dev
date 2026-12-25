@@ -28,6 +28,10 @@ for (const [path, language, description] of [
       .flatMap(([, json]) => JSON.parse(json)['@graph'] || [JSON.parse(json)])
     assert.ok(schemas.some(schema => schema['@type'] === 'Person'))
     assert.ok(schemas.some(schema => schema['@type'] === 'ProfilePage' && schema.inLanguage === language))
+    const projectListSchema = schemas.find(schema => schema['@type'] === 'ItemList')
+    assert.ok(projectListSchema && Array.isArray(projectListSchema.itemListElement) && projectListSchema.itemListElement.length === 4)
+    assert.match(html, /property="og:image" content="https:\/\/furkanaymergen\.dev\/images\/og-cover\.png"/)
+    assert.match(html, /name="twitter:card" content="summary_large_image"/)
     const about = html.match(/<section[^>]+id="about"[\s\S]*?<\/section>/)?.[0]
     assert.ok(about?.includes(language === 'tr' ? 'Kariyer rotam' : 'My career path'))
     assert.ok(about.includes(language === 'tr' ? 'Şu an BTK’da çalışıyorum' : 'I currently work at BTK'))
@@ -53,5 +57,10 @@ test('sitemap and robots expose both real language URLs', async () => {
 })
 
 test('unknown URLs return a real 404 rather than duplicate portfolio pages', async () => {
-  assert.equal((await fetch(`${origin}/not-a-real-page`)).status, 404)
+  const res = await fetch(`${origin}/not-a-real-page`, {
+    headers: { accept: 'text/html' }
+  })
+  assert.equal(res.status, 404)
+  const html = await res.text()
+  assert.match(html, /ERR_404/)
 })

@@ -1,36 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount } from 'vue'
+import { computed } from 'vue'
 
-const { locale } = useI18n()
+const { locale, tm, rt } = useI18n()
 const colorMode = useColorMode()
-const scrollProgress = useState('scroll-progress', () => 0)
-let scrollFrame = 0
-let scrollHeight = 0
-let resizeObserver: ResizeObserver | undefined
+const { scrollProgress } = useScrollTelemetry()
 
-const handleScroll = () => {
-  if (scrollFrame) return
-  scrollFrame = requestAnimationFrame(() => {
-    scrollFrame = 0
-    scrollProgress.value = scrollHeight > 0 ? Math.min(100, Math.max(0, window.scrollY / scrollHeight * 100)) : 0
-  })
+const resolveMsg = (val: any): string => {
+  if (typeof val === 'string') return val
+  if (!val) return ''
+  try {
+    return rt(val)
+  } catch {
+    return String(val)
+  }
 }
-
-onMounted(() => {
-  resizeObserver = new ResizeObserver(() => {
-    scrollHeight = document.documentElement.scrollHeight - window.innerHeight
-    handleScroll()
-  })
-  resizeObserver.observe(document.body)
-  window.addEventListener('scroll', handleScroll, { passive: true })
-  handleScroll()
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', handleScroll)
-  resizeObserver?.disconnect()
-  cancelAnimationFrame(scrollFrame)
-})
 
 const pageTitle = computed(() => {
   return locale.value === 'tr'
@@ -45,9 +28,36 @@ const pageDescription = computed(() => {
 })
 
 const site = 'https://furkanaymergen.dev'
-const ogImage = `${site}/images/mfa-about.png`
+const personAvatar = `${site}/images/mfa-about.png`
+const ogImage = `${site}/images/og-cover.png`
 const i18nHead = useLocaleHead({ addSeoAttributes: true, identifierAttribute: 'id' })
 const pageUrl = computed(() => `${site}${locale.value === 'en' ? '/en' : '/'}`)
+
+const projectSchemaItems = computed(() => {
+  const raw = tm('project.items')
+  if (!Array.isArray(raw)) return []
+  return raw.map((item: any, idx: number) => {
+    const name = resolveMsg(item?.title)
+    const description = resolveMsg(item?.summary)
+    const imgPath = resolveMsg(item?.image)
+    const link = resolveMsg(item?.link)
+    const categoryLabel = resolveMsg(item?.category_label) || 'SoftwareApplication'
+    return {
+      '@type': 'ListItem',
+      position: idx + 1,
+      item: {
+        '@type': 'SoftwareApplication',
+        name,
+        description,
+        applicationCategory: categoryLabel,
+        operatingSystem: categoryLabel.toLowerCase().includes('web') ? 'Web' : 'Windows, macOS',
+        ...(imgPath ? { image: `${site}${imgPath}` } : {}),
+        ...(link && !link.includes('#') ? { url: link } : {}),
+        author: { '@id': `${site}/#person` }
+      }
+    }
+  })
+})
 
 useHead(() => ({
   title: pageTitle.value,
@@ -63,17 +73,18 @@ useHead(() => ({
     { property: 'og:description', content: pageDescription.value },
     { property: 'og:type', content: 'website' },
     { property: 'og:image', content: ogImage },
-    { property: 'og:image:width', content: '600' },
-    { property: 'og:image:height', content: '600' },
-    { property: 'og:image:alt', content: 'Furkan Aymergen' },
+    { property: 'og:image:type', content: 'image/png' },
+    { property: 'og:image:width', content: '1200' },
+    { property: 'og:image:height', content: '630' },
+    { property: 'og:image:alt', content: pageTitle.value },
     { property: 'og:site_name', content: 'Furkan Aymergen Portfolio' },
 
     // Twitter Card
-    { name: 'twitter:card', content: 'summary' },
+    { name: 'twitter:card', content: 'summary_large_image' },
     { name: 'twitter:title', content: pageTitle.value },
     { name: 'twitter:description', content: pageDescription.value },
     { name: 'twitter:image', content: ogImage },
-    { name: 'twitter:image:alt', content: 'Furkan Aymergen' },
+    { name: 'twitter:image:alt', content: pageTitle.value },
     { name: 'twitter:creator', content: '@StarrkF' }
   ],
   link: [
@@ -100,7 +111,7 @@ useHead(() => ({
         "email": "faymergen98@gmail.com",
         "url": `${site}/`,
         "description": pageDescription.value,
-        "image": ogImage,
+        "image": personAvatar,
         "sameAs": [
           "https://github.com/StarrkF",
           "https://www.linkedin.com/in/muhammed-furkan-aymergen-25646b174/",
@@ -159,6 +170,18 @@ useHead(() => ({
         inLanguage: locale.value,
         isPartOf: { '@id': `${site}/#website` },
         mainEntity: { '@id': `${site}/#person` }
+      })
+    },
+    {
+      key: 'projects-schema',
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        '@id': `${pageUrl.value}#projects-list`,
+        name: locale.value === 'tr' ? 'Öne Çıkan Projeler' : 'Featured Projects',
+        inLanguage: locale.value,
+        itemListElement: projectSchemaItems.value
       })
     }
   ]

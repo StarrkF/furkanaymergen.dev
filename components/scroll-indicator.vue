@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { computed } from 'vue'
 
 const { locale } = useI18n()
-
-const scrollProgress = ref(0)
-const activeSection = ref('home')
-const isVisible = ref(false)
+const { scrollProgress, isIndicatorVisible, activeSection } = useScrollTelemetry()
 
 const sections = computed(() => [
   { id: 'home', name: locale.value === 'tr' ? 'Giriş' : 'Hero', num: '01' },
@@ -15,41 +12,6 @@ const sections = computed(() => [
   { id: 'goals', name: locale.value === 'tr' ? 'Hedefler' : 'Goals', num: '05' },
   { id: 'contact', name: locale.value === 'tr' ? 'İletişim' : 'Contact', num: '06' }
 ])
-
-let ticking = false
-
-const updateScroll = () => {
-  const winScroll = window.scrollY
-  const height = document.documentElement.scrollHeight - window.innerHeight
-  if (height > 0) {
-    scrollProgress.value = Math.min(100, Math.max(0, Math.round((winScroll / height) * 100)))
-  }
-  isVisible.value = winScroll > 100
-
-  // Detect currently active section using document-relative rects (safe around ScrollTrigger pins)
-  const scrollPosition = winScroll + window.innerHeight * 0.35
-  for (let i = sections.value.length - 1; i >= 0; i--) {
-    const section = sections.value[i]
-    const el = document.getElementById(section.id)
-    if (el) {
-      const sectionTop = el.getBoundingClientRect().top + winScroll
-      if (scrollPosition >= sectionTop - 60) {
-        activeSection.value = section.id
-        break
-      }
-    }
-  }
-}
-
-const onScroll = () => {
-  if (!ticking) {
-    window.requestAnimationFrame(() => {
-      updateScroll()
-      ticking = false
-    })
-    ticking = true
-  }
-}
 
 const scrollToSection = (id: string) => {
   const el = document.getElementById(id)
@@ -61,38 +23,23 @@ const scrollToSection = (id: string) => {
 const scrollToTop = () => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
-
-onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true })
-  updateScroll()
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
-})
 </script>
 
 <template>
   <aside
     class="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-40 hidden min-[1420px]:flex flex-col items-center gap-3 select-none transition-all duration-500 pointer-events-auto"
-    :class="[isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none']"
+    :class="[isIndicatorVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none']"
     aria-label="Page Navigation & Scroll Tracker"
   >
-    <!-- Live Digital Percentage Meter -->
-    <div class="px-2 py-1 rounded-lg glass-panel border border-base-content/10 text-[10px] font-mono font-bold text-base-content/70 shadow-sm flex items-center gap-1 backdrop-blur-md">
-      <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-      <span>{{ String(scrollProgress).padStart(2, '0') }}%</span>
-    </div>
-
-    <!-- Vertical Futuristic Scroll Rail -->
+    <!-- Vertical Futuristic Scroll Rail (synced with Header telemetry without duplicating % text) -->
     <div class="relative py-3 px-1.5 rounded-full glass-panel border border-base-content/10 shadow-md flex flex-col items-center gap-4.5 backdrop-blur-xl">
-      
+
       <!-- Background Track Line -->
       <div class="absolute top-4 bottom-4 w-[2px] bg-base-content/10 rounded-full left-1/2 -translate-x-1/2 overflow-hidden pointer-events-none">
-        <!-- Dynamic Gradient Progress Fill -->
+        <!-- Dynamic Progress Fill -->
         <div
-          class="w-full bg-primary/60 rounded-full transition-all duration-150"
-          :style="{ height: `${scrollProgress}%` }"
+          class="w-full bg-primary/60 rounded-full transition-[height] duration-150"
+          :style="{ height: `${Math.round(scrollProgress)}%` }"
         ></div>
       </div>
 
@@ -102,8 +49,9 @@ onBeforeUnmount(() => {
         :key="section.id"
         type="button"
         @click="scrollToSection(section.id)"
-        class="relative group cursor-pointer z-10 p-1 flex items-center justify-center outline-none focus:outline-none"
+        class="relative group cursor-pointer z-10 p-1 flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full"
         :aria-label="'Navigate to ' + section.name"
+        :aria-current="activeSection === section.id ? 'location' : undefined"
       >
         <!-- Marker Node -->
         <span
@@ -123,7 +71,7 @@ onBeforeUnmount(() => {
 
         <!-- Holographic HUD Tooltip (Flyout to left) -->
         <div
-          class="absolute right-full mr-3.5 px-3 py-1.5 rounded-xl glass-panel border border-base-content/10 text-xs font-mono font-semibold whitespace-nowrap shadow-md opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 pointer-events-none flex items-center gap-2 backdrop-blur-xl"
+          class="absolute right-full mr-3.5 px-3 py-1.5 rounded-xl glass-panel border border-base-content/10 text-xs font-mono font-semibold whitespace-nowrap shadow-md opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-200 pointer-events-none flex items-center gap-2 backdrop-blur-xl"
         >
           <span class="text-[10px] text-base-content/70 font-bold">{{ section.num }}</span>
           <span class="text-base-content text-xs">{{ section.name }}</span>
@@ -156,7 +104,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* High performance GPU isolation */
 aside {
   will-change: transform, opacity;
   transform: translateZ(0);

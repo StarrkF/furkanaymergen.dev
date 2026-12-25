@@ -23,7 +23,7 @@ export default defineNuxtConfig({
   },
   vite: {
     optimizeDeps: {
-      include: ['canvas-confetti', 'swiper/vue', 'swiper/modules']
+      include: ['canvas-confetti']
     },
   },
   postcss: {
@@ -32,7 +32,7 @@ export default defineNuxtConfig({
       autoprefixer: {},
     },
   },
-  modules: ['@nuxtjs/color-mode', 'nuxt-swiper', '@nuxtjs/i18n', '@nuxt/image', '@nuxtjs/robots'],
+  modules: ['@nuxtjs/color-mode', '@nuxtjs/i18n', '@nuxtjs/robots'],
   i18n: {
     vueI18n: './i18n.config.ts',
     baseUrl: 'https://furkanaymergen.dev',

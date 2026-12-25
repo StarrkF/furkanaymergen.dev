@@ -28,6 +28,8 @@ const initCanvas = () => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let previousTime: number | null = null
   let needsResize = true
+  const visibleWebglSections = new Set<Element>()
+  let webglCovered = false
 
   const resize = () => {
     canvas.width = window.innerWidth
@@ -38,7 +40,7 @@ const initCanvas = () => {
   const createParticles = () => {
     particles = []
     const isMobile = window.innerWidth < 768
-    const count = isMobile ? 16 : Math.min(Math.floor((canvas.width * canvas.height) / 38000), 38)
+    const count = isMobile ? 14 : Math.min(Math.floor((canvas.width * canvas.height) / 42000), 32)
     for (let i = 0; i < count; i++) {
       particles.push({
         x: Math.random() * canvas.width,
@@ -57,34 +59,28 @@ const initCanvas = () => {
     mouse.y = e.clientY
   }
 
-  const handleTouchMove = (e: TouchEvent) => {
-    if (e.touches.length > 0) {
-      mouse.x = e.touches[0].clientX
-      mouse.y = e.touches[0].clientY
-    }
-  }
-
   const handleMouseLeave = () => {
     mouse.x = -1000
     mouse.y = -1000
   }
 
   window.addEventListener('mousemove', handleMouseMove, { passive: true })
-  window.addEventListener('touchmove', handleTouchMove, { passive: true })
   window.addEventListener('mouseleave', handleMouseLeave, { passive: true })
 
   const maxDistSq = 100 * 100
 
+  const shouldPause = () => document.hidden || reducedMotion.matches || webglCovered
+
   const render = (time: number) => {
     animationFrameId = null
-    if (document.hidden) return
+    if (shouldPause()) return
 
     if (needsResize) {
       resize()
       needsResize = false
     }
 
-    const delta = reducedMotion.matches ? 0 : previousTime === null ? 1 : Math.min((time - previousTime) / (1000 / 60), 3)
+    const delta = previousTime === null ? 1 : Math.min((time - previousTime) / (1000 / 60), 3)
     previousTime = time
     ctx.clearRect(0, 0, canvas.width, canvas.height)
 
@@ -141,11 +137,11 @@ const initCanvas = () => {
     }
     ctx.globalAlpha = 1
 
-    if (!reducedMotion.matches) startRender()
+    startRender()
   }
 
   const startRender = () => {
-    if (!document.hidden && animationFrameId === null) {
+    if (!shouldPause() && animationFrameId === null) {
       animationFrameId = requestAnimationFrame(render)
     }
   }
@@ -158,13 +154,41 @@ const initCanvas = () => {
 
   const handleResize = () => {
     needsResize = true
-    startRender()
+    if (!shouldPause()) startRender()
   }
 
   const updateMotion = () => {
-    stopRender()
-    isPaused.value = document.hidden || reducedMotion.matches
-    startRender()
+    const paused = shouldPause()
+    isPaused.value = paused
+    if (paused) {
+      stopRender()
+    } else {
+      startRender()
+    }
+  }
+
+  // Pause 2D ambient canvas while full-bleed WebGL stages dominate the viewport
+  const sectionObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.45) {
+          visibleWebglSections.add(entry.target)
+        } else {
+          visibleWebglSections.delete(entry.target)
+        }
+      }
+      const nextCovered = visibleWebglSections.size > 0
+      if (nextCovered !== webglCovered) {
+        webglCovered = nextCovered
+        updateMotion()
+      }
+    },
+    { threshold: [0, 0.45] }
+  )
+
+  for (const id of ['home', 'experiences', 'projects']) {
+    const el = document.getElementById(id)
+    if (el) sectionObserver.observe(el)
   }
 
   window.addEventListener('resize', handleResize, { passive: true })
@@ -173,9 +197,9 @@ const initCanvas = () => {
   updateMotion()
 
   return () => {
+    sectionObserver.disconnect()
     window.removeEventListener('resize', handleResize)
     window.removeEventListener('mousemove', handleMouseMove)
-    window.removeEventListener('touchmove', handleTouchMove)
     window.removeEventListener('mouseleave', handleMouseLeave)
     document.removeEventListener('visibilitychange', updateMotion)
     reducedMotion.removeEventListener('change', updateMotion)

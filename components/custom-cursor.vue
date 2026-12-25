@@ -1,507 +1,400 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
 
-const isTouchDevice = ref(false)
+const colorMode = useColorMode()
+
+type CursorMode = 'default' | 'heading' | 'interactive' | 'drag' | 'text'
+
+const isEnabled = ref(false)
 const isVisible = ref(false)
-const isHovering = ref(false)
 const isClicking = ref(false)
-const isTextInput = ref(false)
+const mode = ref<CursorMode>('default')
 
 const coreRef = ref<HTMLElement | null>(null)
-const ringRef = ref<HTMLElement | null>(null)
-const trail1Ref = ref<HTMLElement | null>(null)
-const trail2Ref = ref<HTMLElement | null>(null)
-const auraRef = ref<HTMLElement | null>(null)
-const rippleRef = ref<HTMLElement | null>(null)
+const lensRef = ref<HTMLElement | null>(null)
+const pulseRef = ref<HTMLElement | null>(null)
 
-type Vec = { x: number; y: number }
-type Spring = { x: number; y: number; vx: number; vy: number }
-
-let mousePos: Vec = { x: -100, y: -100 }
-let lastTime = 0
-let animationId: number | null = null
-
-const corePos: Vec = { x: -100, y: -100 }
-const ringSpring: Spring = { x: -100, y: -100, vx: 0, vy: 0 }
-const trail1Spring: Spring = { x: -100, y: -100, vx: 0, vy: 0 }
-const trail2Spring: Spring = { x: -100, y: -100, vx: 0, vy: 0 }
-const auraSpring: Spring = { x: -100, y: -100, vx: 0, vy: 0 }
-
-let lastTarget: EventTarget | null = null
-let finePointer: MediaQueryList | null = null
-let reducedMotion: MediaQueryList | null = null
-let isPointerAllowed = false
-
+let targetX = -100
+let targetY = -100
+let lensX = -100
+let lensY = -100
+let vx = 0
+let vy = 0
 let lastAngle = 0
-let ringScaleX = 1
-let ringScaleY = 1
-let coreScale = 1
+let scaleX = 1
+let scaleY = 1
+
+let rafId: number | null = null
+let lastTs = 0
+let lastTarget: EventTarget | null = null
+let finePointerMql: MediaQueryList | null = null
+let reducedMotionMql: MediaQueryList | null = null
+let pointerAllowed = false
 
 const INTERACTIVE_SELECTOR =
-  'a, button, [role="button"], input, textarea, select, label, .hover-target, .tab, .glass-card, .btn, .swiper-button-prev, .swiper-button-next, .cursor-pointer, summary, [data-cursor="hover"]'
+  'a, button, [role="button"], label, summary, select, .cursor-pointer, [data-cursor="hover"]'
+const DRAG_SELECTOR = '[data-cursor="drag"], .cursor-grab, .timeline-viewport'
+const HEADING_SELECTOR = 'h1, h2, h3'
 
-const stopAnimation = () => {
-  if (animationId !== null) cancelAnimationFrame(animationId)
-  animationId = null
+const resolveMode = (el: EventTarget | null): CursorMode => {
+  if (!(el instanceof Element)) return 'default'
+
+  const editable = el.closest('input, textarea, [contenteditable="true"]')
+  if (editable) {
+    if (
+      !(editable instanceof HTMLInputElement) ||
+      ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date'].includes(editable.type)
+    ) {
+      return 'text'
+    }
+  }
+
+  if (el.closest(INTERACTIVE_SELECTOR)) return 'interactive'
+  if (el.closest(HEADING_SELECTOR)) return 'heading'
+  if (el.closest(DRAG_SELECTOR)) return 'drag'
+  return 'default'
 }
 
-const wakeAnimation = () => {
-  if (isPointerAllowed && !document.hidden && isVisible.value && animationId === null) {
-    lastTime = performance.now()
-    animationId = requestAnimationFrame(animate)
-  }
-}
-
-const isInteractive = (el: EventTarget | null): boolean =>
-  el instanceof Element && !!el.closest(INTERACTIVE_SELECTOR)
-
-const isTextEditable = (el: EventTarget | null): boolean => {
-  if (!(el instanceof Element)) return false
-  const target = el.closest('input, textarea, [contenteditable="true"]')
-  if (!target) return false
-  if (target instanceof HTMLInputElement) {
-    return ['text', 'email', 'password', 'search', 'tel', 'url', 'number', 'date'].includes(target.type)
-  }
-  return true
-}
-
-const getRingTarget = (): Vec => {
-  if (!isHovering.value || !(lastTarget instanceof Element)) {
-    return { x: mousePos.x, y: mousePos.y }
-  }
-  const el = lastTarget.closest(INTERACTIVE_SELECTOR)
-  if (!el) return { x: mousePos.x, y: mousePos.y }
-  const rect = el.getBoundingClientRect()
-  if (rect.width > 280 || rect.height > 180) return { x: mousePos.x, y: mousePos.y }
-  const cx = rect.left + rect.width / 2
-  const cy = rect.top + rect.height / 2
-  // Manyetik çekim: element merkezine %28 kay
-  return {
-    x: mousePos.x + (cx - mousePos.x) * 0.28,
-    y: mousePos.y + (cy - mousePos.y) * 0.28,
-  }
-}
-
-const updateHoverState = (target: EventTarget | null) => {
+const updateTargetState = (target: EventTarget | null) => {
   if (target === lastTarget) return
   lastTarget = target
-  isHovering.value = isInteractive(target)
-  isTextInput.value = isTextEditable(target)
+  mode.value = resolveMode(target)
 }
 
-const onMouseMove = (e: PointerEvent) => {
-  if (!isPointerAllowed || document.hidden || (e.pointerType !== 'mouse' && e.pointerType !== 'pen')) return
+const updateCoreTransform = () => {
+  if (!coreRef.value) return
+  const scale = isClicking.value ? 0.72 : 1
+  coreRef.value.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%) scale(${scale})`
+}
+
+const stopRaf = () => {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
+  lastTs = 0
+}
+
+const wakeRaf = () => {
+  if (pointerAllowed && !document.hidden && isVisible.value && rafId === null) {
+    lastTs = performance.now()
+    rafId = requestAnimationFrame(animate)
+  }
+}
+
+const animate = (now: number) => {
+  rafId = null
+  if (!pointerAllowed || document.hidden || !isVisible.value || !lensRef.value) return
+
+  const dt = Math.min(Math.max((now - lastTs) / 1000, 0.001), 0.05)
+  lastTs = now
+
+  const prevX = lensX
+  const prevY = lensY
+  const follow = 1 - Math.exp(-12.5 * dt)
+  lensX += (targetX - lensX) * follow
+  lensY += (targetY - lensY) * follow
+
+  const instVx = (lensX - prevX) / dt
+  const instVy = (lensY - prevY) / dt
+  const velFactor = 1 - Math.exp(-14 * dt)
+  vx += (instVx - vx) * velFactor
+  vy += (instVy - vy) * velFactor
+
+  const speed = Math.hypot(vx, vy)
+  if (speed > 35) {
+    lastAngle = Math.atan2(vy, vx)
+  }
+
+  let targetSX = 1
+  let targetSY = 1
+  if (isClicking.value) {
+    targetSX = 0.82
+    targetSY = 0.82
+  } else if (mode.value === 'default' && speed > 35) {
+    const stretch = Math.min(speed * 0.00022, 0.28)
+    targetSX = 1 + stretch
+    targetSY = 1 - stretch * 0.65
+  }
+
+  const scaleFactor = 1 - Math.exp(-16 * dt)
+  scaleX += (targetSX - scaleX) * scaleFactor
+  scaleY += (targetSY - scaleY) * scaleFactor
+
+  const rotatePart = mode.value === 'default' && speed > 35 ? ` rotate(${lastAngle}rad)` : ''
+  lensRef.value.style.transform = `translate3d(${lensX}px, ${lensY}px, 0) translate(-50%, -50%)${rotatePart} scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`
+
+  const settled =
+    Math.abs(targetX - lensX) < 0.1 &&
+    Math.abs(targetY - lensY) < 0.1 &&
+    Math.abs(targetSX - scaleX) < 0.005 &&
+    Math.abs(targetSY - scaleY) < 0.005 &&
+    speed < 5
+
+  if (!settled) {
+    rafId = requestAnimationFrame(animate)
+  }
+}
+
+const triggerClickPulse = (x: number, y: number) => {
+  const el = pulseRef.value
+  if (!el) return
+  el.animate(
+    [
+      { opacity: 0.65, transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(0.55)` },
+      { opacity: 0, transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(1.75)` }
+    ],
+    {
+      duration: 380,
+      easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+      fill: 'forwards'
+    }
+  )
+}
+
+const onPointerMove = (e: PointerEvent) => {
+  if (!pointerAllowed || document.hidden || (e.pointerType !== 'mouse' && e.pointerType !== 'pen')) return
   if (e.clientX < 0 || e.clientY < 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight) {
-    onMouseLeave()
+    hideCursor()
     return
   }
-  if (!coreRef.value || !ringRef.value) return
+
+  targetX = e.clientX
+  targetY = e.clientY
+
   if (!isVisible.value) {
     isVisible.value = true
-    corePos.x = e.clientX; corePos.y = e.clientY
-    ringSpring.x = e.clientX; ringSpring.y = e.clientY; ringSpring.vx = 0; ringSpring.vy = 0
-    trail1Spring.x = e.clientX; trail1Spring.y = e.clientY; trail1Spring.vx = 0; trail1Spring.vy = 0
-    trail2Spring.x = e.clientX; trail2Spring.y = e.clientY; trail2Spring.vx = 0; trail2Spring.vy = 0
-    auraSpring.x = e.clientX; auraSpring.y = e.clientY; auraSpring.vx = 0; auraSpring.vy = 0
+    lensX = targetX
+    lensY = targetY
+    vx = 0
+    vy = 0
+    document.documentElement.classList.add('custom-cursor-active')
+    nextTick(updateCoreTransform)
+  } else {
+    updateCoreTransform()
   }
-  mousePos.x = e.clientX
-  mousePos.y = e.clientY
-  updateHoverState(e.target)
-  wakeAnimation()
+
+  updateTargetState(e.target)
+  wakeRaf()
 }
 
-const onMouseOver = (e: PointerEvent) => {
-  if (!isPointerAllowed || document.hidden || !isVisible.value || e.pointerType === 'touch') return
-  updateHoverState(e.target)
-  wakeAnimation()
+const onPointerOver = (e: PointerEvent) => {
+  if (!pointerAllowed || document.hidden || !isVisible.value || e.pointerType === 'touch') return
+  updateTargetState(e.target)
+  wakeRaf()
 }
 
-const onMouseDown = (e: PointerEvent) => {
-  if (!isPointerAllowed || document.hidden || !isVisible.value || e.pointerType === 'touch') return
+const onPointerDown = (e: PointerEvent) => {
+  if (!pointerAllowed || document.hidden || !isVisible.value || e.pointerType === 'touch') return
   isClicking.value = true
-  triggerRipple(e.clientX, e.clientY)
-  wakeAnimation()
+  updateCoreTransform()
+  triggerClickPulse(e.clientX, e.clientY)
+  wakeRaf()
 }
 
-const onMouseUp = () => {
+const onPointerUp = () => {
+  if (!isClicking.value) return
   isClicking.value = false
-  wakeAnimation()
+  updateCoreTransform()
+  wakeRaf()
 }
 
-const onMouseLeave = () => {
+const hideCursor = () => {
   isVisible.value = false
-  isHovering.value = false
   isClicking.value = false
-  isTextInput.value = false
+  mode.value = 'default'
   lastTarget = null
-  stopAnimation()
+  stopRaf()
   document.documentElement.classList.remove('custom-cursor-active')
 }
 
 const updatePermission = () => {
-  isPointerAllowed = !!finePointer?.matches && !reducedMotion?.matches
-  isTouchDevice.value = !isPointerAllowed
-  onMouseLeave()
+  pointerAllowed = !!finePointerMql?.matches && !reducedMotionMql?.matches
+  isEnabled.value = pointerAllowed
+  if (!pointerAllowed) hideCursor()
 }
 
 const onVisibilityChange = () => {
-  if (document.hidden) onMouseLeave()
-}
-
-const triggerRipple = (x: number, y: number) => {
-  if (!rippleRef.value) return
-  rippleRef.value.style.left = `${x}px`
-  rippleRef.value.style.top = `${y}px`
-  rippleRef.value.classList.remove('ripple-active')
-  void rippleRef.value.offsetWidth // reflow tetikle
-  rippleRef.value.classList.add('ripple-active')
-}
-
-/** Standart spring-damper: a = k*(t-x) - c*v (dt: 60fps birimi) */
-const springStep = (
-  s: Spring, tx: number, ty: number,
-  stiffness: number, damping: number, dt: number
-) => {
-  const ax = (tx - s.x) * stiffness - s.vx * damping
-  const ay = (ty - s.y) * stiffness - s.vy * damping
-  s.vx += ax * dt
-  s.vy += ay * dt
-  s.x += s.vx * dt
-  s.y += s.vy * dt
-}
-
-const animate = () => {
-  animationId = null
-  if (!isPointerAllowed || document.hidden || !isVisible.value) return
-  if (!coreRef.value || !ringRef.value) { onMouseLeave(); return }
-
-  const now = performance.now()
-  const dt = Math.min(Math.max((now - lastTime) / 16.666, 0.5), 3)
-  lastTime = now
-
-  const ringTarget = getRingTarget()
-
-  // Core neredeyse anında takip eder
-  const coreEase = 1 - Math.pow(0.08, dt)
-  corePos.x += (mousePos.x - corePos.x) * coreEase
-  corePos.y += (mousePos.y - corePos.y) * coreEase
-
-  // Katmanlı spring'ler — kademeli gecikme kometa efekti yaratır
-  springStep(ringSpring,   ringTarget.x,   ringTarget.y,   0.22, 0.58, dt)
-  springStep(trail1Spring, ringSpring.x,   ringSpring.y,   0.12, 0.68, dt)
-  springStep(trail2Spring, trail1Spring.x, trail1Spring.y, 0.07, 0.75, dt)
-  springStep(auraSpring,   mousePos.x,     mousePos.y,     0.10, 0.78, dt)
-
-  // Hız analizi → squash & stretch
-  const speed = Math.hypot(ringSpring.vx, ringSpring.vy)
-  if (speed > 1.5) lastAngle = Math.atan2(ringSpring.vy, ringSpring.vx)
-
-  // Hedef ölçekler (durum bazlı)
-  let targetScaleX = 1
-  let targetScaleY = 1
-  let targetCoreScale = 1
-
-  if (isTextInput.value) {
-    targetScaleX = 0.30
-    targetScaleY = 1.80
-    targetCoreScale = 0.5
-  } else if (isHovering.value) {
-    targetScaleX = isClicking.value ? 1.15 : 1.55
-    targetScaleY = targetScaleX
-    targetCoreScale = 0.55
-  } else if (isClicking.value) {
-    targetScaleX = 0.78
-    targetScaleY = 0.78
-    targetCoreScale = 0.85
-  }
-
-  const scaleEase = 1 - Math.pow(0.75, dt)
-  ringScaleX += (targetScaleX - ringScaleX) * scaleEase
-  ringScaleY += (targetScaleY - ringScaleY) * scaleEase
-  coreScale += (targetCoreScale - coreScale) * scaleEase
-
-  // Varsayılan durumda hız vektörü boyunca esnet
-  let finalScaleX = ringScaleX
-  let finalScaleY = ringScaleY
-  if (!isHovering.value && !isTextInput.value && speed > 2) {
-    const stretch = Math.min(speed * 0.012, 0.42)
-    finalScaleX += stretch
-    finalScaleY -= stretch * 0.75
-  }
-
-  // Transform uygula
-  coreRef.value.style.transform =
-    `translate3d(${corePos.x}px, ${corePos.y}px, 0) scale(${coreScale})`
-
-  if (ringRef.value) {
-    const base = `translate3d(${ringSpring.x}px, ${ringSpring.y}px, 0)`
-    const scale = `scale(${finalScaleX}, ${finalScaleY})`
-    ringRef.value.style.transform =
-      (isHovering.value || isTextInput.value)
-        ? `${base} ${scale}`
-        : `${base} rotate(${lastAngle}rad) ${scale}`
-  }
-
-  if (trail1Ref.value)
-    trail1Ref.value.style.transform = `translate3d(${trail1Spring.x}px, ${trail1Spring.y}px, 0)`
-  if (trail2Ref.value)
-    trail2Ref.value.style.transform = `translate3d(${trail2Spring.x}px, ${trail2Spring.y}px, 0)`
-  if (auraRef.value) {
-    const auraSpeed = Math.hypot(mousePos.x - auraSpring.x, mousePos.y - auraSpring.y)
-    auraRef.value.style.transform =
-      `translate3d(${auraSpring.x}px, ${auraSpring.y}px, 0) scale(${1 + Math.min(auraSpeed * 0.008, 0.4)})`
-  }
-
-  document.documentElement.classList.add('custom-cursor-active')
-
-  // Yerleşme kontrolü — tüm katmanlar hedeflerine ulaştı mı?
-  const settled =
-    Math.abs(mousePos.x - corePos.x) < 0.3 &&
-    Math.abs(mousePos.y - corePos.y) < 0.3 &&
-    Math.hypot(ringTarget.x - ringSpring.x, ringTarget.y - ringSpring.y) < 0.3 &&
-    Math.hypot(ringSpring.x - trail1Spring.x, ringSpring.y - trail1Spring.y) < 0.3 &&
-    Math.hypot(trail1Spring.x - trail2Spring.x, trail1Spring.y - trail2Spring.y) < 0.3 &&
-    Math.hypot(mousePos.x - auraSpring.x, mousePos.y - auraSpring.y) < 0.3
-
-  if (!settled) wakeAnimation()
+  if (document.hidden) hideCursor()
 }
 
 onMounted(() => {
-  finePointer = window.matchMedia('(pointer: fine)')
-  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  finePointer.addEventListener('change', updatePermission)
-  reducedMotion.addEventListener('change', updatePermission)
+  finePointerMql = window.matchMedia('(pointer: fine)')
+  reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)')
+  finePointerMql.addEventListener('change', updatePermission)
+  reducedMotionMql.addEventListener('change', updatePermission)
   document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('pointermove', onMouseMove, { passive: true })
-  window.addEventListener('pointerover', onMouseOver, { passive: true })
-  window.addEventListener('pointerdown', onMouseDown, { passive: true })
-  window.addEventListener('pointerup', onMouseUp, { passive: true })
-  window.addEventListener('pointercancel', onMouseLeave, { passive: true })
-  window.addEventListener('blur', onMouseLeave)
-  document.addEventListener('pointerleave', onMouseLeave)
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
+  window.addEventListener('pointerover', onPointerOver, { passive: true })
+  window.addEventListener('pointerdown', onPointerDown, { passive: true })
+  window.addEventListener('pointerup', onPointerUp, { passive: true })
+  window.addEventListener('pointercancel', hideCursor, { passive: true })
+  window.addEventListener('blur', hideCursor)
+  document.addEventListener('pointerleave', hideCursor)
   updatePermission()
 })
 
 onBeforeUnmount(() => {
-  finePointer?.removeEventListener('change', updatePermission)
-  reducedMotion?.removeEventListener('change', updatePermission)
+  finePointerMql?.removeEventListener('change', updatePermission)
+  reducedMotionMql?.removeEventListener('change', updatePermission)
   document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('pointermove', onMouseMove)
-  window.removeEventListener('pointerover', onMouseOver)
-  window.removeEventListener('pointerdown', onMouseDown)
-  window.removeEventListener('pointerup', onMouseUp)
-  window.removeEventListener('pointercancel', onMouseLeave)
-  window.removeEventListener('blur', onMouseLeave)
-  document.removeEventListener('pointerleave', onMouseLeave)
-  isPointerAllowed = false
-  onMouseLeave()
+  window.removeEventListener('pointermove', onPointerMove)
+  window.removeEventListener('pointerover', onPointerOver)
+  window.removeEventListener('pointerdown', onPointerDown)
+  window.removeEventListener('pointerup', onPointerUp)
+  window.removeEventListener('pointercancel', hideCursor)
+  window.removeEventListener('blur', hideCursor)
+  document.removeEventListener('pointerleave', hideCursor)
+  pointerAllowed = false
+  hideCursor()
 })
 </script>
 
 <template>
+  <!-- Note: no opacity < 1 or overflow-hidden ancestor trap so mix-blend-difference blends cleanly with headings -->
   <div
-    v-if="!isTouchDevice"
-    class="cursor-root pointer-events-none fixed inset-0 z-[999999] overflow-hidden"
-    :class="isVisible ? 'cursor-visible' : 'cursor-hidden'"
+    v-if="isEnabled && isVisible"
     aria-hidden="true"
+    class="pointer-events-none"
+    :class="{ 'is-light': colorMode.value === 'light' }"
   >
-    <!-- 🌌 Ambient Energy Aura — derin gecikmeli yumuşak halo -->
+    <!-- Silky Weighted Editorial Lens -->
     <div
-      ref="auraRef"
-      class="cursor-aura absolute top-0 left-0 -ml-16 -mt-16 w-32 h-32 rounded-full will-change-transform"
-      :class="[isHovering && 'aura-hover', isTextInput && 'aura-text']"
-    ></div>
-
-    <!-- ☄️ Trail 2 — en derin kuyruk -->
-    <div
-      ref="trail2Ref"
-      class="cursor-trail trail-2 absolute top-0 left-0 -ml-3 -mt-3 w-6 h-6 rounded-full will-change-transform"
-    ></div>
-
-    <!-- ☄️ Trail 1 — orta kuyruk -->
-    <div
-      ref="trail1Ref"
-      class="cursor-trail trail-1 absolute top-0 left-0 -ml-3.5 -mt-3.5 w-7 h-7 rounded-full will-change-transform"
-    ></div>
-
-    <!-- 💫 Ana Yörünge Halkası -->
-    <div
-      ref="ringRef"
-      class="cursor-ring-wrap absolute top-0 left-0 -ml-[18px] -mt-[18px] w-9 h-9 will-change-transform"
+      ref="lensRef"
+      class="cursor-lens fixed top-0 left-0 z-[999998] pointer-events-none flex items-center justify-center will-change-transform"
+      :class="`lens-mode-${mode}`"
     >
-      <div
-        class="cursor-ring absolute inset-0 rounded-full"
-        :class="[
-          isHovering && 'ring-hover',
-          isTextInput && 'ring-text',
-          isClicking && 'ring-clicking',
-        ]"
-      ></div>
-
-      <!-- Hover: dönen hedef braketleri -->
-      <div
-        v-if="isHovering && !isTextInput"
-        class="ring-brackets absolute inset-[-5px]"
+      <!-- Minimalist Horizontal Glide Chevrons (Draggable 3D Stages) -->
+      <svg
+        v-if="mode === 'drag'"
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-5 h-5 text-primary"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       >
-        <span class="bracket bracket-top"></span>
-        <span class="bracket bracket-bottom"></span>
-        <span class="bracket bracket-left"></span>
-        <span class="bracket bracket-right"></span>
-      </div>
-
-      <!-- Hover: iç nabız -->
-      <div
-        v-if="isHovering && !isTextInput"
-        class="ring-pulse-dot absolute inset-0 m-auto"
-      ></div>
+        <path d="m8 9-3 3 3 3"/><path d="m16 9 3 3-3 3"/>
+      </svg>
     </div>
 
-    <!-- 🔆 Core Dot — neredeyse anında takip -->
+    <!-- 1:1 Precision Core Dot -->
     <div
       ref="coreRef"
-      class="cursor-core absolute top-0 left-0 -ml-[3px] -mt-[3px] w-1.5 h-1.5 rounded-full will-change-transform"
-      :class="[isHovering && 'core-hover', isTextInput && 'core-text']"
+      class="cursor-core fixed top-0 left-0 z-[999999] pointer-events-none will-change-transform"
+      :class="`core-mode-${mode}`"
     ></div>
 
-    <!-- 💥 Click Ripple -->
+    <!-- Tactile Click Pulse -->
     <div
-      ref="rippleRef"
-      class="cursor-ripple absolute -ml-6 -mt-6 w-12 h-12 rounded-full"
+      ref="pulseRef"
+      class="cursor-pulse fixed top-0 left-0 z-[999998] pointer-events-none w-9 h-9 rounded-full opacity-0 will-change-transform"
     ></div>
   </div>
 </template>
 
 <style scoped>
-/* ── Root görünürlük ─────────────────────────────── */
-.cursor-root {
-  transition: opacity 0.25s ease;
+.cursor-lens {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-primary) 9%, transparent) 0%,
+    transparent 72%
+  );
+  transition:
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    background 0.24s ease,
+    box-shadow 0.24s ease,
+    opacity 0.2s ease;
 }
-.cursor-visible { opacity: 1; }
-.cursor-hidden  { opacity: 0; }
 
-/* ── Core Dot ────────────────────────────────────── */
+.is-light .cursor-lens {
+  border-color: rgba(58, 125, 0, 0.48);
+  background: radial-gradient(circle, rgba(58, 125, 0, 0.10) 0%, transparent 72%);
+}
+
+/* Heading Mode: Silky Invert-Contrast Editorial Spotlight */
+.cursor-lens.lens-mode-heading {
+  width: 58px;
+  height: 58px;
+  border-width: 0;
+  background: #ffffff;
+  mix-blend-mode: difference;
+}
+
+/* Interactive Mode: Luminous Glass Focus Lens */
+.cursor-lens.lens-mode-interactive {
+  width: 46px;
+  height: 46px;
+  border-width: 1.25px;
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.is-light .cursor-lens.lens-mode-interactive {
+  border-color: #3a7d00;
+  background: rgba(58, 125, 0, 0.12);
+  box-shadow: 0 0 18px rgba(58, 125, 0, 0.18);
+}
+
+/* Drag Mode: Frosted Glide Lens */
+.cursor-lens.lens-mode-drag {
+  width: 52px;
+  height: 52px;
+  border-width: 1.25px;
+  border-color: color-mix(in srgb, var(--color-primary) 70%, transparent);
+  background: color-mix(in srgb, var(--color-base-100) 80%, transparent);
+  box-shadow: 0 6px 22px -6px color-mix(in srgb, var(--color-primary) 28%, transparent);
+}
+
+/* Text Input Mode */
+.cursor-lens.lens-mode-text {
+  width: 2px;
+  height: 20px;
+  border-radius: 2px;
+  border-width: 0;
+  background: var(--color-primary);
+}
+
+/* Precision Core Dot */
 .cursor-core {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
   background: var(--color-primary);
-  box-shadow:
-    0 0 4px color-mix(in srgb, var(--color-primary) 90%, transparent),
-    0 0 12px color-mix(in srgb, var(--color-primary) 50%, transparent);
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
-}
-.cursor-core.core-hover {
-  box-shadow:
-    0 0 6px color-mix(in srgb, var(--color-primary) 100%, transparent),
-    0 0 18px color-mix(in srgb, var(--color-primary) 60%, transparent),
-    0 0 30px color-mix(in srgb, var(--color-primary) 25%, transparent);
-}
-.cursor-core.core-text {
-  background: var(--color-secondary);
-  box-shadow:
-    0 0 4px color-mix(in srgb, var(--color-secondary) 90%, transparent),
-    0 0 10px color-mix(in srgb, var(--color-secondary) 40%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-primary) 70%, transparent);
+  transition: width 0.2s ease, height 0.2s ease, opacity 0.18s ease, background-color 0.2s ease;
 }
 
-/* ── Ana Halka ───────────────────────────────────── */
-.cursor-ring {
-  border: 1.5px solid color-mix(in srgb, var(--color-secondary) 55%, transparent);
-  background: color-mix(in srgb, var(--color-secondary) 4%, transparent);
-  box-shadow:
-    0 0 10px color-mix(in srgb, var(--color-secondary) 15%, transparent),
-    inset 0 0 6px color-mix(in srgb, var(--color-secondary) 8%, transparent);
-  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
-}
-.cursor-ring.ring-hover {
-  border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  box-shadow:
-    0 0 16px color-mix(in srgb, var(--color-primary) 35%, transparent),
-    0 0 32px color-mix(in srgb, var(--color-primary) 15%, transparent),
-    inset 0 0 10px color-mix(in srgb, var(--color-primary) 20%, transparent);
-}
-.cursor-ring.ring-text {
-  border-color: var(--color-secondary);
-  background: color-mix(in srgb, var(--color-secondary) 8%, transparent);
-  box-shadow:
-    0 0 10px color-mix(in srgb, var(--color-secondary) 30%, transparent),
-    inset 0 0 8px color-mix(in srgb, var(--color-secondary) 15%, transparent);
-}
-.cursor-ring.ring-clicking {
-  border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
-  box-shadow:
-    0 0 20px color-mix(in srgb, var(--color-primary) 50%, transparent),
-    inset 0 0 12px color-mix(in srgb, var(--color-primary) 25%, transparent);
+.is-light .cursor-core {
+  background: #141518;
+  box-shadow: 0 0 6px rgba(58, 125, 0, 0.45);
 }
 
-/* ── Dönen braketler ─────────────────────────────── */
-.ring-brackets { animation: orbit 5s linear infinite; }
-.bracket {
-  position: absolute;
-  background: var(--color-primary);
-  border-radius: 1px;
-  box-shadow: 0 0 6px color-mix(in srgb, var(--color-primary) 70%, transparent);
-}
-.bracket-top    { top: 0;    left: 50%;  transform: translateX(-50%); width: 10px; height: 1.5px; }
-.bracket-bottom { bottom: 0; left: 50%;  transform: translateX(-50%); width: 10px; height: 1.5px; }
-.bracket-left   { left: 0;   top: 50%;   transform: translateY(-50%); width: 1.5px; height: 10px; }
-.bracket-right  { right: 0;  top: 50%;   transform: translateY(-50%); width: 1.5px; height: 10px; }
-
-/* ── İç nabız noktası ────────────────────────────── */
-.ring-pulse-dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--color-primary);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 80%, transparent);
-  animation: pulseSoft 1.6s ease-in-out infinite;
+.cursor-core.core-mode-interactive {
+  width: 4px;
+  height: 4px;
 }
 
-/* ── Trail kuyrukları ────────────────────────────── */
-.cursor-trail { transition: opacity 0.3s ease; }
-.trail-1 {
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 30%, transparent) 0%, transparent 70%);
-  opacity: 0.75;
-}
-.trail-2 {
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 20%, transparent) 0%, transparent 70%);
-  opacity: 0.50;
-}
-
-/* ── Ambient Aura ────────────────────────────────── */
-.cursor-aura {
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 22%, transparent) 0%, transparent 60%);
-  filter: blur(10px);
-  opacity: 0.35;
-  transition: opacity 0.35s ease, background 0.35s ease;
-}
-.cursor-aura.aura-hover {
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 35%, transparent) 0%, transparent 60%);
-  opacity: 0.65;
-}
-.cursor-aura.aura-text {
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-secondary) 20%, transparent) 0%, transparent 60%);
-  opacity: 0.30;
-}
-
-/* ── Click Ripple ────────────────────────────────── */
-.cursor-ripple {
-  border: 1.5px solid var(--color-primary);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 50%, transparent);
+.cursor-core.core-mode-heading,
+.cursor-core.core-mode-drag,
+.cursor-core.core-mode-text {
   opacity: 0;
-  pointer-events: none;
-}
-.cursor-ripple.ripple-active {
-  animation: rippleExpand 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ── Keyframes ───────────────────────────────────── */
-@keyframes orbit {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
+.cursor-pulse {
+  border: 1.5px solid var(--color-primary);
 }
-@keyframes pulseSoft {
-  0%, 100% { transform: scale(1);   opacity: 0.6; }
-  50%      { transform: scale(1.4); opacity: 1;   }
-}
-@keyframes rippleExpand {
-  0%   { opacity: 0.8; transform: scale(0.3); }
-  100% { opacity: 0;   transform: scale(2.5); }
+
+.is-light .cursor-pulse {
+  border-color: #3a7d00;
 }
 </style>

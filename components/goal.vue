@@ -62,6 +62,22 @@ const scrollToGoal = (idx: number) => {
   window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' })
 }
 
+const onPlatePointerMove = (e: PointerEvent) => {
+  if (e.pointerType === 'touch') return
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  el.style.setProperty('--gx', `${(e.clientX - rect.left).toFixed(1)}px`)
+  el.style.setProperty('--gy', `${(e.clientY - rect.top).toFixed(1)}px`)
+  el.style.setProperty('--go', '1')
+}
+
+const onPlatePointerLeave = (e: PointerEvent) => {
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  el.style.setProperty('--go', '0')
+}
+
 useGsapSection(sectionRef, ({ gsap, ScrollTrigger, mm }) => {
   mm.add(
     {
@@ -212,13 +228,19 @@ useGsapSection(sectionRef, ({ gsap, ScrollTrigger, mm }) => {
                   <button
                     type="button"
                     @click="scrollToGoal(idx)"
-                    class="w-full text-left px-3 py-2 rounded-xl text-xs font-mono transition-all duration-200 flex items-center gap-2.5 cursor-pointer"
+                    :aria-current="activeSlideIndex === idx ? 'true' : undefined"
+                    class="relative w-full text-left px-3 py-2 rounded-xl text-xs font-mono transition-all duration-200 flex items-center gap-2.5 cursor-pointer overflow-hidden"
                     :class="[
                       activeSlideIndex === idx
-                        ? 'bg-primary/12 text-base-content border border-primary/30 font-bold'
+                        ? 'bg-primary/12 text-base-content border border-primary/30 font-bold shadow-xs'
                         : 'text-base-content/60 hover:text-base-content hover:bg-base-content/5 border border-transparent'
                     ]"
                   >
+                    <span
+                      v-if="activeSlideIndex === idx"
+                      aria-hidden="true"
+                      class="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full bg-primary shadow-[0_0_8px_var(--color-primary)]"
+                    ></span>
                     <span
                       class="text-[10px] tabular-nums shrink-0"
                       :class="activeSlideIndex === idx ? 'text-primary font-black' : 'text-base-content/45'"
@@ -242,7 +264,14 @@ useGsapSection(sectionRef, ({ gsap, ScrollTrigger, mm }) => {
             :style="{ '--stack-top': `${6.5 + index * 1.15}rem`, zIndex: index + 1 }"
           >
             <!-- Wide Architectural Manifesto Plate (solid opaque surface prevents buried text bleed) -->
-            <div class="goal-plate gsap-surface w-full rounded-3xl bg-base-200 overflow-hidden flex flex-col justify-between group relative border border-base-content/15 hover:border-primary/35 shadow-[0_-10px_32px_-12px_rgba(0,0,0,0.38),0_12px_28px_-14px_rgba(0,0,0,0.28)] will-change-transform">
+            <div
+              @pointermove="onPlatePointerMove"
+              @pointerleave="onPlatePointerLeave"
+              class="goal-plate gsap-surface w-full rounded-3xl bg-base-200 overflow-hidden flex flex-col justify-between group relative border border-base-content/15 hover:border-primary/35 shadow-[0_-10px_32px_-12px_rgba(0,0,0,0.38),0_12px_28px_-14px_rgba(0,0,0,0.28)] will-change-transform"
+            >
+              <!-- Cursor-Tracked Spotlight & Perimeter Laser Border -->
+              <span aria-hidden="true" class="goal-plate-spotlight pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"></span>
+              <span aria-hidden="true" class="goal-plate-border pointer-events-none absolute inset-0 z-20 rounded-3xl transition-opacity duration-300"></span>
 
               <!-- Top Glowing Accent Hairline -->
               <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/35 to-transparent opacity-60 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -335,5 +364,34 @@ useGsapSection(sectionRef, ({ gsap, ScrollTrigger, mm }) => {
 .goals-deck.goals-deck--stacking .goal-deck-slot {
   position: sticky;
   top: var(--stack-top, 6.5rem);
+}
+
+.goal-plate {
+  --gx: 50%;
+  --gy: 50%;
+  --go: 0;
+}
+
+.goal-plate-spotlight {
+  background: radial-gradient(
+    420px circle at var(--gx) var(--gy),
+    color-mix(in srgb, var(--color-primary) 8%, transparent),
+    transparent 70%
+  );
+  opacity: var(--go);
+}
+
+.goal-plate-border {
+  padding: 1px;
+  background: radial-gradient(
+    300px circle at var(--gx) var(--gy),
+    color-mix(in srgb, var(--color-primary) 55%, transparent),
+    transparent 72%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: var(--go);
 }
 </style>
